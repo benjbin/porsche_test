@@ -3432,7 +3432,7 @@ const RIMS = [
   { id: "or", name: "Champagne", sw: "#c4a873" },
   { id: "blanc", name: "White", sw: "#e9e7e2" },
 ];
-const RIM0 = "argent", RIV = "?v=r2";
+const RIM0 = "argent", RIV = "?v=r3";
 const rimUrl = (size, id) => `img/${size}/_rim-${id}.webp${RIV}`;
 let rim = (() => { try { const v = localStorage.getItem("atelier-rim"); return RIMS.some((r) => r.id === v) ? v : RIM0; } catch { return RIM0; } })();
 function rimFor(shot, layer) {
@@ -3546,7 +3546,7 @@ const CALS = [
   { id: "argent", name: "Silver", sw: "#b9bcc0" },
   { id: "or", name: "Gold", sw: "#c9a45c" },
 ];
-const CAL0 = "graphite", CALV = "?v=c3";
+const CAL0 = "graphite", CALV = "?v=c4";
 const calUrl = (size, id) => `img/${size}/_cal-${id}.webp${CALV}`;
 let cal = (() => { try { const v = localStorage.getItem("atelier-cal"); return CALS.some((c) => c.id === v) ? v : CAL0; } catch { return CAL0; } })();
 function calFor(shot, layer) {

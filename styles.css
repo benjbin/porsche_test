@@ -1069,6 +1069,10 @@ em.sfx, .nu-name b em.sfx, .cx-vtxt h3 em.sfx { font-style: normal; font-weight:
 /* Ligne « Nº 001 ——— PANTONE » retirée : le nom de la teinte ouvre la fiche */
 .sp-n { display: none; }
 .spec .sp-name { margin-top: 0; }
+/* filet au-dessus du nom, en miroir de celui du dessous */
+.sp-top { display: block; height: 1px; margin: 0 52px 20px 0; background: var(--line-2); }
+@media (max-width: 640px) { .sp-top { margin: 0 40px 18px 0; } }
+@media (max-height: 500px) and (orientation: landscape) { .sp-top { display: none; } }
 
 /* tout le texte en majuscules */
 body, button, input, textarea, select, input::placeholder, textarea::placeholder { text-transform: uppercase; }
