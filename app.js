@@ -16,7 +16,7 @@ const P_CAP = 0.686, P_ASC = 0.878, P_DSC = 0.21;   // Archivo : capitale, ascen
 // Bas de la boîte du titre (line-height lh) pour un rendu de hauteur ih dont le haut est à top
 const titleBottom = (top, ih, size, lh) => top + ih * ROOF + (1 - T_CLEAR) * P_CAP * size + lh / 2 - ((P_ASC - P_DSC) / 2) * size;
 const SIZES = [1200, 2000, 3500];
-const IV = "?v=p8";                  // version des rendus : change à chaque régénération (cache navigateur)
+const IV = "?v=p9";                  // version des rendus : change à chaque régénération (cache navigateur)
 const NEXT_WAIT = 4000;                // attente max du rendu cible avant de passer en aplat
 const SWAP_OUT = 260;                  // sortie du nom de l'étiquette (.spec.swap : 240 ms + marge)
 const D = { micro: 140, ui: 220, panel: 360, paint: 560, ambient: 900 };   // miroir des tokens CSS
