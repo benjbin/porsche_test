@@ -16,7 +16,7 @@ const P_CAP = 0.686, P_ASC = 0.878, P_DSC = 0.21;   // Archivo : capitale, ascen
 // Bas de la boîte du titre (line-height lh) pour un rendu de hauteur ih dont le haut est à top
 const titleBottom = (top, ih, size, lh) => top + ih * ROOF + (1 - T_CLEAR) * P_CAP * size + lh / 2 - ((P_ASC - P_DSC) / 2) * size;
 const SIZES = [1200, 2000, 3500];
-const IV = "?v=p5";                  // version des rendus : change à chaque régénération (cache navigateur)
+const IV = "?v=p8";                  // version des rendus : change à chaque régénération (cache navigateur)
 const NEXT_WAIT = 4000;                // attente max du rendu cible avant de passer en aplat
 const SWAP_OUT = 260;                  // sortie du nom de l'étiquette (.spec.swap : 240 ms + marge)
 const D = { micro: 140, ui: 220, panel: 360, paint: 560, ambient: 900 };   // miroir des tokens CSS
@@ -3058,8 +3058,14 @@ async function exportImage(fmt, c = COLORS[idx]) {
         document.fonts.load(`400 20px ${MONO_STACK}`, "Nº 0123456789 · ≈ #ABCDEF PANTONE"),
       ]).catch(() => {}),
     ]);
-    const k = Math.max(W / bg.width, H / bg.height) * zf;
-    const w = bg.width * k, h = bg.height * k, x = (W - w) / 2, y = (H - h) / 2;
+    // voiture entière : largeur cible selon le format, centrée ; le studio du rendu couvre toujours la toile
+    const sc = bg.width / 3500, CAR = [553, 2178, 2956, 2938].map((v) => v * sc);
+    const frac = { story: 0.94, square: 0.84, wide: 0.70 }[fmt] || 0.8;
+    const k = Math.max(frac * W / (CAR[2] - CAR[0]), W / bg.width, H / bg.height);
+    const w = bg.width * k, h = bg.height * k;
+    const ccx = (CAR[0] + CAR[2]) / 2 * k, ccy = (CAR[1] + CAR[3]) / 2 * k;
+    const cyT = { story: 0.55, square: 0.53, wide: 0.56 }[fmt] || 0.55;
+    const x = Math.round(Math.min(0, Math.max(W - w, W / 2 - ccx))), y = Math.round(Math.min(0, Math.max(H - h, H * cyT - ccy)));
     const out = Object.assign(document.createElement("canvas"), { width: W, height: H });
     const o = out.getContext("2d");
     o.imageSmoothingQuality = "high";
@@ -3068,60 +3074,71 @@ async function exportImage(fmt, c = COLORS[idx]) {
       const ri = await loadImg(rimUrl(bg.width >= 3500 ? 3500 : 2000, rim)).catch(() => null);
       if (ri) o.drawImage(ri, x, y, w, h);
     }
+    if (cal !== CAL0) {                                        // étriers : au-dessus des jantes
+      const ci = await loadImg(calUrl(bg.width >= 3500 ? 3500 : 2000, cal)).catch(() => null);
+      if (ci) o.drawImage(ci, x, y, w, h);
+    }
 
 
-    const g = o.createLinearGradient(0, H * 0.72, 0, H);
-    g.addColorStop(0, "rgba(10,10,11,0)"); g.addColorStop(1, "rgba(10,10,11,.75)");
-    o.fillStyle = g; o.fillRect(0, H * 0.72, W, H * 0.28);
-    const cs = Math.round(Math.min(W, H) * 0.03), pad = Math.round(Math.min(W, H) * 0.06);
-    // Perle de laque + nom en Archivo Expanded (le même système que l'étiquette)
-    const br = Math.round(cs * 0.9), bx = pad + br, by = H - pad - cs * 1.7;
-    const bg2 = o.createRadialGradient(bx - br * 0.35, by - br * 0.45, 0, bx, by, br);
-    bg2.addColorStop(0, "rgba(255,255,255,.75)"); bg2.addColorStop(0.2, c.hex); bg2.addColorStop(1, c.hex);
-    o.fillStyle = bg2; o.beginPath(); o.arc(bx, by, br, 0, Math.PI * 2); o.fill();
-    o.fillStyle = "#f4f2ee"; o.textAlign = "left";
-    o.font = TITLE_FONT(Math.round(cs * 1.5));
-    // Même traitement que l'étiquette : héros (« 7401 C ») ; la mention PANTONE / le code passe sur la ligne mono
-    const ex = pad + br * 2 + Math.round(cs * 0.8);
-    if (isPantone(c)) {
-      const [h1, h2] = splitName(c.name).map((t) => t.toUpperCase());
-      o.fillText(h1, ex, H - pad - Math.round(cs * 1.2));
-      if (h2) {
-        const hx = ex + Math.round(o.measureText(h1 + " ").width);
-        o.font = TITLE_FONT(Math.round(cs * 1.5), 200);
-        o.fillText(h2, hx, H - pad - Math.round(cs * 1.2));
-      }
-    } else o.fillText(c.name.toUpperCase(), ex, H - pad - Math.round(cs * 1.2));
-    o.fillStyle = "rgba(244,242,238,.6)";
-    o.font = `400 ${Math.round(cs * 0.55)}px ${MONO_STACK}`;
-    if ("letterSpacing" in o) o.letterSpacing = `${Math.round(cs * 0.55 * 0.06)}px`;
-    o.fillText(`No. ${fmt3(c.i)} · ${tagOf(c)} · ≈ ${c.hex}`.toUpperCase(), ex, H - pad);
-    // Logo en haut à gauche : « SC 410 » — Archivo Expanded, SC en 600, 410 en 300 (comme l'en-tête)
-    const ls = Math.round(Math.min(W, H) * 0.026);
-    o.fillStyle = "rgba(244,242,238,.92)";
-    if ("letterSpacing" in o) o.letterSpacing = `${Math.round(ls * 0.16)}px`;
-    o.textBaseline = "top";
-    o.font = TITLE_FONT(ls, 600);
-    o.fillText("SC ", pad, pad);
+    // ---------- mise en page éditoriale (Instagram) ----------
+    const m = Math.min(W, H), pad = Math.round(m * 0.074);
+    const [r8, g8, b8] = [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const light = 0.2126 * r8 + 0.7152 * g8 + 0.0722 * b8 > 0.36;
+    const INK = light ? "#141414" : "#f4f2ee", INK2 = light ? "rgba(20,20,20,.62)" : "rgba(244,242,238,.62)";
+    const LINE = light ? "rgba(20,20,20,.22)" : "rgba(244,242,238,.24)";
+    // voile très léger en haut et en bas pour asseoir le texte (pas de flou)
+    const veil = (y0, y1, a0, a1) => { const gr = o.createLinearGradient(0, y0, 0, y1); const k0 = light ? "255,255,255" : "8,8,9";
+      gr.addColorStop(0, `rgba(${k0},${a0})`); gr.addColorStop(1, `rgba(${k0},${a1})`); o.fillStyle = gr; o.fillRect(0, y0, W, y1 - y0); };
+    veil(0, H * 0.34, 0.28, 0); veil(H * 0.7, H, 0, 0.42);
+    o.textAlign = "left"; o.textBaseline = "alphabetic";
+    const LS = (px) => { if ("letterSpacing" in o) o.letterSpacing = `${px}px`; };
+    // logo + numéro
+    const ls = Math.round(m * 0.026);
+    o.fillStyle = INK; o.textBaseline = "top"; LS(Math.round(ls * 0.16));
+    o.font = TITLE_FONT(ls, 600); o.fillText("SC ", pad, pad);
     const lx = pad + Math.round(o.measureText("SC ").width);
-    o.font = TITLE_FONT(ls, 300);
-    o.fillText("410", lx, pad);
-    if ("letterSpacing" in o) o.letterSpacing = "0px";
-    o.textBaseline = "alphabetic";
+    o.font = TITLE_FONT(ls, 300); o.fillText("410", lx, pad);
+    const ms = Math.round(m * 0.018);
+    o.font = `400 ${ms}px ${MONO_STACK}`; LS(Math.round(ms * 0.12)); o.fillStyle = INK2; o.textAlign = "right";
+    o.fillText(`NO. ${fmt3(c.i)} / ${COLORS.length}`, W - pad, pad + Math.round((ls - ms) / 2));
+    o.textAlign = "left"; o.textBaseline = "alphabetic";
+    // nom héros, très grand
+    const [h1, h2] = (isPantone(c) ? splitName(c.name) : [c.name, ""]).map((t) => (t || "").toUpperCase());
+    let hs = Math.round(m * (H > W ? 0.25 : 0.17));
+    const heroW = (z) => { o.font = TITLE_FONT(z, 300); LS(-Math.round(z * 0.02)); let w1 = o.measureText(h1 + (h2 ? " " : "")).width;
+      if (h2) { o.font = TITLE_FONT(z, 200); w1 += o.measureText(h2).width; } return w1; };
+    while (hs > 40 && heroW(hs) > W - pad * 2) hs -= 4;
+    const hy = pad + ls + Math.round(m * 0.06) + Math.round(hs * 0.74);
+    o.fillStyle = INK; o.font = TITLE_FONT(hs, 300); LS(-Math.round(hs * 0.02));
+    o.fillText(h1, pad, hy);
+    if (h2) { const hx = pad + o.measureText(h1 + " ").width; o.font = TITLE_FONT(hs, 200); o.fillText(h2, hx, hy); }
+    // bas : filet + fiche (famille, finition, jantes, étriers) + perle de laque
+    const specs = [["Family", famLabel(c.family)], ["Finish", metal(c) ? "Metallic" : "Solid"],
+      ["Wheels", RIMS.find((r) => r.id === rim)?.name || ""], ["Calipers", CALS.find((x) => x.id === cal)?.name || ""]];
+    const cols = W / H < 1.2 ? 2 : 4, rows = Math.ceil(specs.length / cols);
+    const vs = Math.round(m * 0.03), lh = Math.round(vs * 2.6), br = Math.round(m * (H > W ? 0.06 : 0.045));
+    const top = H - pad - rows * lh;
+    o.fillStyle = LINE; o.fillRect(pad, top - Math.round(m * 0.03), W - pad * 2, Math.max(1, Math.round(m / 1080)));
+    const cw = (W - pad * 2 - br * 2 - Math.round(m * 0.04)) / cols;
+    specs.forEach(([k, v], i) => {
+      const cx = pad + (i % cols) * cw, cy = top + Math.floor(i / cols) * lh;
+      o.font = `400 ${ms}px ${MONO_STACK}`; LS(Math.round(ms * 0.14)); o.fillStyle = INK2; o.textBaseline = "top";
+      o.fillText(k.toUpperCase(), cx, cy);
+      o.font = TITLE_FONT(vs, 400); LS(-Math.round(vs * 0.02)); o.fillStyle = INK;
+      o.fillText(v.toUpperCase(), cx, cy + Math.round(ms * 1.7));
+    });
+    o.textBaseline = "alphabetic"; LS(0);
+    const bx = W - pad - br, by = top + Math.round((rows * lh - lh * 0.35) / 2);
+    const bead = o.createRadialGradient(bx - br * 0.35, by - br * 0.45, 0, bx, by, br);
+    bead.addColorStop(0, "rgba(255,255,255,.7)"); bead.addColorStop(0.22, c.hex); bead.addColorStop(1, c.hex);
+    o.fillStyle = bead; o.beginPath(); o.arc(bx, by, br, 0, Math.PI * 2); o.fill();
+    o.strokeStyle = LINE; o.lineWidth = Math.max(1, Math.round(m / 1080)); o.stroke();
 
     const blob = await new Promise((r) => out.toBlob(r, "image/png"));
     if (!blob) throw new Error("toBlob");
     const name = `SC410-${slug(c.code).replace(/[^A-Za-z0-9_-]/g, "")}-${fmt}.png`;
-    let file = null;
-    try { file = new File([blob], name, { type: "image/png" }); } catch {}
-    if (file && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: `${c.name} — SC 410` }); hideToast(); return; }
-      catch (e) { if (e?.name === "AbortError") { hideToast(); return; } }   // autre erreur : on télécharge
-    }
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast("Image saved");
+    hideToast();
+    openExportPreview(blob, name, c, fmt);
   } finally {
     exporting = false;
     setMenuDisabled(false);
@@ -3263,7 +3280,7 @@ function wire() {
     const b = e.target.closest("[data-fmt]"); if (!b || b.disabled) return;
     closeMenu();
     if (b.dataset.fmt === "share") return void share();
-    exportImage(b.dataset.fmt).catch(() => toast("Export failed"));
+    exportImage(b.dataset.fmt).catch(() => toast("Sharing failed"));
   });
   document.addEventListener("click", (e) => { if (menuOpen() && !e.target.closest(".menu-wrap")) closeMenu(false); });
   document.querySelector(".menu-wrap")?.addEventListener("focusout", (e) => {
@@ -3274,7 +3291,7 @@ function wire() {
   wireNuancier();
   wireLpMenu();
   wireStudio();
-  wireRims();
+  wireRims(); wireCals();
 
   // Redimensionnement / rotation / changement de densité d'écran : nouvelle taille d'image + titres recalés
   let rt;
@@ -3463,7 +3480,9 @@ function closeRimMenu(restoreFocus = true) {
 function wireRims() {
   const btn = $("btnRims"), menu = $("rimMenu"), wrap = btn?.closest(".rim-wrap");
   if (!btn || !menu) return;
-  menu.innerHTML = RIMS.map((r) => `<button type="button" role="menuitemradio" data-rim="${r.id}" aria-checked="false"><i class="rim-sw" style="--rim:${r.sw}"></i>${r.name}</button>`).join("");
+  menu.innerHTML = RIMS.map((r) => `<button type="button" role="menuitemradio" data-rim="${r.id}" aria-checked="false"><i class="rim-sw" style="--rim:${r.sw}"></i>${r.name}</button>`).join("")
+    + `<p class="rim-sep mono" aria-hidden="true">Calipers</p>`
+    + CALS.map((c) => `<button type="button" role="menuitemradio" data-cal="${c.id}" aria-checked="false"><i class="rim-sw" style="--rim:${c.sw}"></i>${c.name} calipers</button>`).join("");
   const radios = $("rimRadios");
   if (radios) {
     radios.innerHTML = RIMS.map((r) => `<button type="button" role="radio" data-rim="${r.id}" aria-checked="false" aria-label="${r.name}" title="${r.name}"><i class="rim-sw" style="--rim:${r.sw}"></i></button>`).join("");
@@ -3501,6 +3520,8 @@ function wireRims() {
   $("btnExport")?.addEventListener("click", () => closeRimMenu(false));
   menu.addEventListener("keydown", menuKeys);
   menu.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-cal]");
+    if (c) { closeRimMenu(); if (c.dataset.cal !== cal) setCal(c.dataset.cal); return; }
     const b = e.target.closest("[data-rim]"); if (!b) return;
     closeRimMenu();
     if (b.dataset.rim !== rim) setRim(b.dataset.rim);
@@ -3508,4 +3529,146 @@ function wireRims() {
   wrap.addEventListener("keydown", (e) => { if (e.key === "Escape" && rimOpen()) { e.preventDefault(); e.stopPropagation(); closeRimMenu(); } });
   wrap.addEventListener("focusout", (e) => { if (e.relatedTarget && !wrap.contains(e.relatedTarget)) closeRimMenu(false); });
   document.addEventListener("click", (e) => { if (rimOpen() && !e.target.closest(".rim-wrap")) closeRimMenu(false); });
+}
+
+/* =========================================================================
+   Étriers : même principe que les jantes. img/{taille}/_cal-{couleur}.webp (RGBA), posé AU-DESSUS du calque
+   de jantes (#calCur / #calNext), masque tracé à la main hors des branches. « Graphite » = étriers d'origine.
+   ========================================================================= */
+const CALS = [
+  { id: "graphite", name: "Graphite", sw: "#3d4146" },
+  { id: "rouge", name: "Red", sw: "#c8102e" },
+  { id: "jaune", name: "Yellow", sw: "#f2c200" },
+  { id: "orange", name: "Orange", sw: "#e8590c" },
+  { id: "bleu", name: "Blue", sw: "#1f4fb8" },
+  { id: "vert", name: "Green", sw: "#2e6b3f" },
+  { id: "noir", name: "Black", sw: "#141416" },
+  { id: "argent", name: "Silver", sw: "#b9bcc0" },
+  { id: "or", name: "Gold", sw: "#c9a45c" },
+];
+const CAL0 = "graphite", CALV = "?v=c3";
+const calUrl = (size, id) => `img/${size}/_cal-${id}.webp${CALV}`;
+let cal = (() => { try { const v = localStorage.getItem("atelier-cal"); return CALS.some((c) => c.id === v) ? v : CAL0; } catch { return CAL0; } })();
+function calFor(shot, layer) {
+  const m = /img\/(\d+)\//.exec(shot.getAttribute("src") || "");
+  const want = cal !== CAL0 && m ? calUrl(m[1], cal) : "";
+  if (!want) { layer.removeAttribute("src"); layer.dataset.want = ""; layer.hidden = true; return; }
+  layer.dataset.want = want;
+  if (layer.getAttribute("src") === want) { layer.hidden = false; return; }
+  load(want).then((ok) => {
+    if (layer.dataset.want !== want) return;
+    if (!ok) { layer.hidden = true; return; }
+    layer.src = want; layer.hidden = false;
+  });
+}
+function setCal(id, { announce = true } = {}) {
+  if (!CALS.some((c) => c.id === id)) return;
+  cal = id;
+  try { localStorage.setItem("atelier-cal", id); } catch {}
+  syncCalUi();
+  calFor(shotCur, $("calCur")); calFor(shotNext, $("calNext"));
+  if (announce) toast(`${CALS.find((c) => c.id === id).name} calipers`);
+}
+function syncCalUi() {
+  const c = CALS.find((x) => x.id === cal);
+  $("rimMenu")?.querySelectorAll("[data-cal]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.cal === cal)));
+  $("calRadios")?.querySelectorAll("[data-cal]").forEach((b) => {
+    const on = b.dataset.cal === cal;
+    b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1;
+  });
+  const nm = $("calName"); if (nm) nm.textContent = c.name;
+}
+function wireCals() {
+  const radios = $("calRadios");
+  if (radios) {
+    radios.innerHTML = CALS.map((c) => `<button type="button" role="radio" data-cal="${c.id}" aria-checked="false" aria-label="${c.name}" title="${c.name}"><i class="rim-sw" style="--rim:${c.sw}"></i></button>`).join("");
+    radios.addEventListener("click", (e) => { const b = e.target.closest("[data-cal]"); if (b && b.dataset.cal !== cal) setCal(b.dataset.cal, { announce: false }); });
+    radios.addEventListener("keydown", (e) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      const from = e.target.closest?.("[data-cal]")?.dataset.cal ?? cal;
+      const i = (CALS.findIndex((c) => c.id === from) + d + CALS.length) % CALS.length;
+      setCal(CALS[i].id, { announce: false });
+      radios.querySelector(`[data-cal="${CALS[i].id}"]`)?.focus({ preventScroll: true });
+    });
+    radios.addEventListener("pointerover", (e) => { const b = e.target.closest("[data-cal]"); if (b && $("calName")) $("calName").textContent = CALS.find((c) => c.id === b.dataset.cal).name; });
+    radios.addEventListener("pointerleave", () => syncCalUi());
+  }
+  syncCalUi();
+  for (const [shot, id] of [[shotCur, "calCur"], [shotNext, "calNext"]]) {
+    const layer = $(id);
+    if (!layer) continue;
+    new MutationObserver((ms) => {
+      if (ms.some((m) => m.attributeName === "src")) calFor(shot, layer);
+      mirrorRim(shot, layer);
+    }).observe(shot, { attributes: true, attributeFilter: ["src", "style"] });
+    calFor(shot, layer); mirrorRim(shot, layer);
+  }
+}
+
+/* =========================================================================
+   Aperçu de l'export : le visuel s'affiche avant d'être téléchargé ou partagé.
+   ========================================================================= */
+const FMT_LABEL = { story: ["Story", "9:16"], square: ["Square", "1:1"], wide: ["Landscape", "16:9"] };
+let xpLast = null;
+function closeExportPreview() {
+  const el = $("xprev"); if (!el) return;
+  el.classList.remove("open");
+  const url = el.dataset.url;
+  setTimeout(() => { el.remove(); if (url) URL.revokeObjectURL(url); }, 220);
+  document.removeEventListener("keydown", xpKeys, true);
+  xpLast?.focus?.({ preventScroll: true });
+}
+function xpKeys(e) {
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeExportPreview(); return; }
+  if (e.key === "Tab") {                                   // focus gardé dans l'aperçu
+    const f = [...$("xprev").querySelectorAll("button")]; if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  }
+  e.stopPropagation();
+}
+function openExportPreview(blob, name, c, fmt) {
+  $("xprev")?.remove();
+  xpLast = document.activeElement;
+  const url = URL.createObjectURL(blob);
+  let file = null;
+  try { file = new File([blob], name, { type: "image/png" }); } catch {}
+  const canShare = !!(file && navigator.canShare?.({ files: [file] }));
+  const [lab, ratio] = FMT_LABEL[fmt] || ["Image", ""];
+  const el = document.createElement("div");
+  el.id = "xprev"; el.className = "xprev"; el.dataset.url = url;
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", `Preview: ${lab}`);
+  el.innerHTML = `<div class="xp-card xp-${fmt}">
+      <div class="xp-img"><img alt="${lab} preview" src="${url}"></div>
+      <div class="xp-bar">
+        <div class="xp-meta"><b>${lab}</b><small>${ratio}</small></div>
+        <div class="xp-acts">
+          ${canShare ? '<button type="button" class="xp-btn" data-xp="share">Share</button>' : ""}
+          <button type="button" class="xp-btn pri" data-xp="dl">Download</button>
+        </div>
+      </div>
+      <button type="button" class="xp-x" data-xp="close" aria-label="Close preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>`;
+  document.body.append(el);
+  el.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-xp]");
+    if (!b) { if (!e.target.closest(".xp-card")) closeExportPreview(); return; }
+    const act = b.dataset.xp;
+    if (act === "close") return closeExportPreview();
+    if (act === "share") {
+      try { await navigator.share({ files: [file], title: `${c.name} — SC 410` }); closeExportPreview(); }
+      catch (err) { if (err?.name !== "AbortError") toast("Sharing failed"); }
+      return;
+    }
+    if (act === "dl") {
+      const a = Object.assign(document.createElement("a"), { href: url, download: name });
+      document.body.append(a); a.click(); a.remove();
+      toast("Image saved"); closeExportPreview();
+    }
+  });
+  document.addEventListener("keydown", xpKeys, true);
+  requestAnimationFrame(() => { el.classList.add("open"); el.querySelector(".xp-btn.pri")?.focus({ preventScroll: true }); });
 }

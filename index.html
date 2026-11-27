@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/gotham-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fragment-mono-latin.woff2?v=t1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=t10">
+<link rel="stylesheet" href="styles.css?v=t21">
 </head>
 <body>
 
@@ -17,8 +17,9 @@
   <div class="rig" id="rig">
     <img class="shot" id="shotNext" alt="" draggable="false">
     <img class="shot rim" id="rimNext" alt="" draggable="false" hidden>
+    <img class="shot rim" id="calNext" alt="" draggable="false" hidden>
     <div class="titles" aria-hidden="true"><div class="title" id="titleNext"></div></div>
-    <div class="wipe" id="wipe"><img class="shot" id="shotCur" alt="" draggable="false" fetchpriority="high"><img class="shot rim" id="rimCur" alt="" draggable="false" hidden></div>
+    <div class="wipe" id="wipe"><img class="shot" id="shotCur" alt="" draggable="false" fetchpriority="high"><img class="shot rim" id="rimCur" alt="" draggable="false" hidden><img class="shot rim" id="calCur" alt="" draggable="false" hidden></div>
     <div class="studio" aria-hidden="true"><i id="studioLight"></i></div>
     <div class="titles" aria-hidden="true"><div class="title" id="titleCur"></div></div>
     <div class="flash" aria-hidden="true"><i id="flashBand"></i></div>
@@ -61,6 +62,11 @@
         <div class="rb-sw" id="rimRadios" role="radiogroup" aria-labelledby="rimLbl"></div>
         <span class="rb-name" id="rimName" aria-hidden="true"></span>
       </div>
+      <div class="rimbar" id="calBar">
+        <span class="rb-l mono" id="calLbl">Calipers</span>
+        <div class="rb-sw" id="calRadios" role="radiogroup" aria-labelledby="calLbl"></div>
+        <span class="rb-name" id="calName" aria-hidden="true"></span>
+      </div>
       <span class="fampos" id="specFamPos"></span>
     </div>
     <div class="ctrls">
@@ -70,12 +76,12 @@
       </div>
       <button class="act" id="fav" type="button" aria-pressed="false" aria-label="Add to favourites" title="Favourite (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="al" id="favL">Favourite</span></button>
       <div class="menu-wrap">
-        <button class="act" id="btnExport" type="button" aria-label="Export or share" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v6h14v-6"/></svg><span class="al">Export</span></button>
+        <button class="act" id="btnExport" type="button" aria-label="Share" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v6h14v-6"/></svg><span class="al">Share</span></button>
         <div class="menu" id="menu">
-          <button type="button" data-fmt="story">Story <small>9:16</small></button>
-          <button type="button" data-fmt="square">Square <small>1:1</small></button>
-          <button type="button" data-fmt="wide">Landscape <small>16:9</small></button>
-          <button type="button" data-fmt="share">Share link <small>URL</small></button>
+          <button type="button" data-fmt="story"><i class="fmt" style="--fw:10px;--fh:18px" aria-hidden="true"></i><span>Story</span><small>9:16</small></button>
+          <button type="button" data-fmt="square"><i class="fmt" style="--fw:14px;--fh:14px" aria-hidden="true"></i><span>Square</span><small>1:1</small></button>
+          <button type="button" data-fmt="wide"><i class="fmt" style="--fw:20px;--fh:12px" aria-hidden="true"></i><span>Landscape</span><small>16:9</small></button>
+          <button type="button" data-fmt="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg><span>Copy link</span><small>URL</small></button>
         </div>
       </div>
     </div>
@@ -153,6 +159,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=t12"></script>
+<script type="module" src="app.js?v=t22"></script>
 </body>
 </html>
