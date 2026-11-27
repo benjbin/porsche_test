@@ -14,6 +14,11 @@
      « Archivo Expanded » : même fichier, chasse figée à 125 % (le navigateur règle l'axe wdth) — logo, nom héros, titres.
    Fragment Mono (Wei Huang) : données, références, petites capitales techniques.
    Repli : Arial / Courier New recalés (size-adjust, ascent/descent) pour éviter tout saut de mise en page. */
+@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 100 200; src: url("fonts/gotham-200.woff2") format("woff2"); }
+@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 300; src: url("fonts/gotham-300.woff2") format("woff2"); }
+@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 400; src: url("fonts/gotham-400.woff2") format("woff2"); }
+@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 500; src: url("fonts/gotham-500.woff2") format("woff2"); }
+@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 600 900; src: url("fonts/gotham-700.woff2") format("woff2"); }
 @font-face { font-family: "Archivo"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 62% 125%;
   src: url("fonts/archivo-latin.woff2?v=t1") format("woff2-variations"), url("fonts/archivo-latin.woff2?v=t1") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -58,8 +63,8 @@
 
   /* Typographie — Archivo (interface), Archivo Expanded (logo, nom héros, titres : la carrosserie large),
      Fragment Mono (données, références). Contraste par la graisse et la chasse, jamais par l'italique. */
-  --f-ui: "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif;
-  --f-display: "Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif;
+  --f-ui: "Gotham", "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif;
+  --f-display: "Gotham", "Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif;
   --f-title: var(--f-display);
   --f-serif: var(--f-display);
   --f-mono: "Fragment Mono", "Fragment Mono Fallback", ui-monospace, Menlo, monospace;
@@ -118,7 +123,7 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--ink); color: var(--text);
-  font: 400 14px/1.4 var(--f-ui); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font: 400 14px/1.4 var(--f-ui); letter-spacing: -1px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transparent;
   font-kerning: normal; font-optical-sizing: auto; font-synthesis: none;
   font-feature-settings: "kern" 1, "calt" 1; font-variant-numeric: lining-nums; }
@@ -156,7 +161,7 @@ svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColo
 /* ---------- Boutons ---------- */
 .btn { position: relative; height: var(--btn); padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border: 1px solid var(--line-2); border-radius: var(--r); background: rgba(10,10,11,.34);
-  font-weight: 500; font-size: 13px; line-height: 1; letter-spacing: .01em; white-space: nowrap;
+  font-weight: 500; font-size: 13px; line-height: 1; letter-spacing: -1px; white-space: nowrap;
   transition: background-color var(--d-micro) var(--e-out), border-color var(--d-micro) var(--e-out),
     color var(--d-micro) var(--e-out), translate var(--d-micro) var(--e-out); }
 .btn:hover { background: rgba(255,255,255,.06); }
@@ -196,7 +201,7 @@ svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColo
 .title { position: absolute; left: 0; right: 0; margin-inline: auto; width: fit-content;
   top: auto; bottom: calc(100% - var(--ty, 40%));
   white-space: nowrap; line-height: .94; font-family: var(--f-title); font-weight: 400; font-style: normal;
-  letter-spacing: -.01em; font-kerning: normal;
+  letter-spacing: -1px; font-kerning: normal;
   font-feature-settings: "kern" 1, "liga" 1; font-variant-numeric: lining-nums tabular-nums;
   color: var(--c, var(--title)); translate: var(--tx, 0px) 0; opacity: var(--o, 1); }
 #stage.moving .wipe, #stage.moving #shotCur, #stage.moving #shotNext, #stage.moving .rim, #stage.moving .titles { will-change: translate, opacity; }
@@ -218,7 +223,7 @@ svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColo
   gap: 16px; padding: 0 var(--gutter); text-align: center; color: var(--muted); pointer-events: none;
   transition: opacity var(--d-ui) var(--e-out), visibility 0s linear var(--d-ui); }
 body.ready:not(.boot-error) .boot { opacity: 0; visibility: hidden; }
-body.boot-error .boot { pointer-events: auto; color: var(--text); font: 500 15px/22px var(--f-ui); letter-spacing: 0; }
+body.boot-error .boot { pointer-events: auto; color: var(--text); font: 500 15px/22px var(--f-ui); letter-spacing: -1px; }
 body.boot-error .boot-line { display: none; }
 .boot-line { position: relative; display: block; width: 120px; height: 1px; background: var(--line); overflow: hidden; }
 .boot-line::after { content: ""; position: absolute; top: 0; left: 0; width: 40px; height: 1px; background: var(--text);
@@ -259,14 +264,14 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .mark { margin-right: auto; display: flex; align-items: center; min-width: 0; }
 /* Logo : logotype texte « SC 410 » */
 /* Archivo Expanded 600 : capitales larges, interlettrage modéré (la chasse fait déjà le souffle), chiffres tabulaires */
-.mark .logo { display: block; font: 600 15px/20px var(--f-title); letter-spacing: .16em; margin-right: -.16em;
+.mark .logo { display: block; font: 600 15px/20px var(--f-title); letter-spacing: -1px;
   color: var(--text); white-space: nowrap; text-transform: uppercase; font-variant-numeric: lining-nums tabular-nums; }
 .mark .logo b { font-weight: 300; }
 .band { position: absolute; left: 50%; top: 20px; width: 320px; margin-left: -160px; text-align: center;
-  color: var(--text); letter-spacing: .22em; white-space: nowrap; pointer-events: none; }
+  color: var(--text); letter-spacing: -1px; white-space: nowrap; pointer-events: none; }
 .tools { display: flex; align-items: center; gap: 0; }   /* 2 × 12 px de remplissage = 24 px entre deux outils, sans séparateur */
 .tool { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px;
-  font: 400 14px/16px var(--f-ui); letter-spacing: .01em; color: var(--text); white-space: nowrap;
+  font: 400 14px/16px var(--f-ui); letter-spacing: -1px; color: var(--text); white-space: nowrap;
   transition: color var(--d-micro) var(--e-out); }
 .tool svg { width: 16px; height: 16px; }
 .tool kbd { font: 400 12px/16px var(--f-mono); color: var(--text); min-width: 12px; text-align: center; }
@@ -294,8 +299,8 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 
 /* Nº 066 ——— 2S1 */
 .sp-n { display: flex; align-items: center; gap: 12px; height: 16px; }
-.ix { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--text); letter-spacing: .08em; }
-.odo { display: inline-flex; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.ix { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--text); letter-spacing: -1px; }
+.odo { display: inline-flex; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
 .dg { display: inline-grid; height: 16px; overflow: hidden; }
 .dg > b { grid-area: 1 / 1; font-weight: 400; line-height: 16px; }
 .sp-rule { display: block; flex: 1 1 auto; min-width: 16px; height: 1px; background: var(--line-2); }
@@ -306,10 +311,10 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 
 /* Le nom : Archivo Expanded 400 (chiffres tabulaires, alignés), suffixe de finition en 200 sur sa propre ligne */
 .sp-name { margin-top: 14px; font: 400 var(--name-size)/1.04 var(--f-display);
-  letter-spacing: -.01em; color: var(--text); font-feature-settings: "kern" 1, "liga" 1; font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -1px; color: var(--text); font-feature-settings: "kern" 1, "liga" 1; font-variant-numeric: lining-nums tabular-nums;
   overflow-wrap: normal; }
 .sp-name .l1, .sp-name .l2 { display: block; }
-.sp-name .l2 { font-style: normal; font-weight: 200; letter-spacing: -.01em; }
+.sp-name .l2 { font-style: normal; font-weight: 200; letter-spacing: -1px; }
 .sp-name .l2:empty { display: none; }
 /* Chaque mot dans une fente : la révélation monte de dessous (app.js) */
 .w { display: inline-block; vertical-align: top; overflow: hidden; padding: .1em .04em .16em; margin: -.1em -.04em -.16em; }
@@ -333,7 +338,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .sp-row { display: flex; gap: 28px; margin-top: 18px; }
 .sp-row > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
 .sp-row dt { color: var(--muted); }
-.sp-row dd { font: 400 14px/20px var(--f-ui); letter-spacing: .01em; color: var(--text); }
+.sp-row dd { font: 400 14px/20px var(--f-ui); letter-spacing: -1px; color: var(--text); }
 .spec .fampos { display: none; }
 
 /* Changement : le nom sort vers le haut ; données en fondu ; le compteur et la perle restent */
@@ -345,7 +350,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 /* Actions en texte, sur la ligne de base de l'étiquette */
 .ctrls { flex: none; display: flex; gap: 24px; align-items: center; margin-bottom: -10px; }
 .act { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px;
-  font: 400 13px/16px var(--f-ui); letter-spacing: .01em; color: var(--text); white-space: nowrap; }
+  font: 400 13px/16px var(--f-ui); letter-spacing: -1px; color: var(--text); white-space: nowrap; }
 .act svg { width: 16px; height: 16px; }
 .act .al { text-decoration: underline 1px transparent; text-underline-offset: 5px; transition: text-decoration-color var(--d-micro) var(--e-out); }
 .act:hover .al, .act[aria-expanded="true"] .al { text-decoration-color: currentColor; }
@@ -369,7 +374,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .rb-sw button:hover .rim-sw { box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 0 2px var(--ink), 0 0 0 3px var(--line-2); }
 .rb-sw button[aria-checked="true"] .rim-sw { box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 0 2px var(--ink), 0 0 0 3px var(--text); }
 .rb-sw button:focus-visible { outline-offset: -2px; }
-.rb-name { font: 400 14px/20px var(--f-ui); letter-spacing: .01em; color: var(--text); white-space: nowrap; }
+.rb-name { font: 400 14px/20px var(--f-ui); letter-spacing: -1px; color: var(--text); white-space: nowrap; }
 .rim-wrap { display: none; }   /* bouton + menu : seulement en paysage téléphone (la rangée n'y tient pas) */
 
 .rim-menu button { justify-content: flex-start; gap: 12px; }
@@ -395,7 +400,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
   transition: opacity var(--d-micro) var(--e-in), translate var(--d-micro) var(--e-in), visibility 0s linear var(--d-micro); }
 .menu.open { opacity: 1; visibility: visible; translate: none;
   transition: opacity var(--d-ui) var(--e-out), translate var(--d-ui) var(--e-out), visibility 0s; }
-#menu::before { content: "Exporter"; font: 400 12px/16px var(--f-mono); letter-spacing: var(--track-caps); text-transform: uppercase;
+#menu::before { content: "Export"; font: 400 12px/16px var(--f-mono); letter-spacing: var(--track-caps); text-transform: uppercase;
   color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .menu button { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 40px; padding: 0 12px;
   text-align: left; font-size: 13px; line-height: 16px; font-weight: 500; transition: background-color var(--d-micro) var(--e-out); }
@@ -410,7 +415,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .lp-menu button { min-height: 44px; justify-content: flex-start; gap: 12px; }
 .lp-menu button svg { width: 16px; height: 16px; }
 .lp-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line);
-  font: 400 16px/24px var(--f-display); letter-spacing: -.005em; min-width: 0; }
+  font: 400 16px/24px var(--f-display); letter-spacing: -1px; min-width: 0; }
 .lp-head i { flex: none; width: 16px; height: 24px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
 .lp-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -499,7 +504,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 /* Familles : petites capitales droites, posées au pixel entier sur l'arc par app.js */
 .fan-fams { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .fan-fam { position: absolute; left: 0; top: 0; height: var(--fan-lh); padding: 0 1px; pointer-events: auto;
-  font: 500 12px/var(--fan-lh) var(--f-ui); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap;
+  font: 500 12px/var(--fan-lh) var(--f-ui); letter-spacing: -1px; text-transform: uppercase; white-space: nowrap;
   color: var(--muted); transition: color var(--d-micro) var(--e-out); }   /* plein, sans opacité : ≥ 3:1 */
 .fan-fam::before { content: ""; position: absolute; inset: -12px -8px; }       /* zone de toucher */
 .fan-fam.cur, .fan-fam:hover { color: var(--text); }
@@ -529,22 +534,22 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
   padding: var(--pad-t) var(--pad-r) 24px var(--pad-l); border-bottom: 1px solid var(--line);
   translate: 0 -8px; transition: translate var(--d-ui) var(--e-in); }
 .panel.open .panel-head { translate: none; transition: translate var(--d-panel) var(--e-out); }
-.panel-head h2 { font: 400 36px/44px var(--f-serif); letter-spacing: -.015em; margin-right: auto; text-wrap: balance;
+.panel-head h2 { font: 400 36px/44px var(--f-serif); letter-spacing: -1px; margin-right: auto; text-wrap: balance;
   display: flex; align-items: baseline; gap: 16px; min-width: 0; }
-.panel-head h2 em { font-style: normal; font-weight: 200; color: var(--muted); letter-spacing: 0; }
+.panel-head h2 em { font-style: normal; font-weight: 200; color: var(--muted); letter-spacing: -1px; }
 
 /* ---------- « Le Nuancier » : fondu + montée de 16 px (opacité / translation seulement) ---------- */
 .panel.nu { translate: 0 16px; transition: opacity var(--d-ui) var(--e-in), translate var(--d-ui) var(--e-in), visibility 0s linear var(--d-ui); }
 .panel.nu.open { translate: none; transition: opacity var(--d-panel) var(--e-expo), translate var(--d-panel) var(--e-expo), visibility 0s; }
 .nu .panel-head, .panel.nu.open .panel-head { translate: none; }
 .nu-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px 24px; padding-bottom: 20px; }
-.nu-head h2 { font: 300 48px/56px var(--f-serif); letter-spacing: -.02em; margin: 0; }
+.nu-head h2 { font: 300 48px/56px var(--f-serif); letter-spacing: -1px; margin: 0; }
 .nu-tools { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; min-width: 0; }
 .nu-search { flex: 1 1 360px; max-width: 620px; min-width: 0; display: flex; align-items: center; gap: 12px; height: 52px;
   border-bottom: 1px solid var(--line-2); color: var(--muted); transition: border-color var(--d-micro) var(--e-out); cursor: text; }
 .nu-search:focus-within { border-color: var(--text); color: var(--text); }
 .nu-search svg { width: 20px; height: 20px; }
-.nu-search input { flex: 1 1 auto; min-width: 0; height: 100%; font: 400 20px/28px var(--f-ui); letter-spacing: 0;
+.nu-search input { flex: 1 1 auto; min-width: 0; height: 100%; font: 400 20px/28px var(--f-ui); letter-spacing: -1px;
   color: var(--text); outline: none; }
 .nu-search input::placeholder { color: var(--faint); }
 .nu-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
@@ -565,7 +570,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
   scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 .nu-sec { padding-top: 32px; }
 .nu-sec h3 { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px;
-  font: 400 32px/40px var(--f-serif); letter-spacing: -.015em; }
+  font: 400 32px/40px var(--f-serif); letter-spacing: -1px; }
 .nu-sec h3 small { color: var(--muted); }
 .nu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--nu-min, 300px), 1fr)); gap: 32px 20px; }
 .nu-tile { position: relative; display: flex; flex-direction: column; text-align: left; min-width: 0; scroll-margin: 24px 0; }
@@ -576,7 +581,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .nu-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .nu-name { display: flex; align-items: center; gap: 8px; margin-top: 12px; min-width: 0; }
 .nu-name .lq { flex: none; width: 8px; height: 14px; border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); --sp: 30%; --dk: 30%; }
-.nu-name b { min-width: 0; font: 500 14px/20px var(--f-ui); letter-spacing: .005em; font-variant-numeric: lining-nums tabular-nums; color: var(--text);
+.nu-name b { min-width: 0; font: 500 14px/20px var(--f-ui); letter-spacing: -1px; font-variant-numeric: lining-nums tabular-nums; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nu-tile > .mono { margin-top: 2px; padding-left: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nu-fav { position: absolute; z-index: 1; top: 6px; right: 6px; width: 24px; height: 24px; display: grid; place-items: center;
@@ -590,7 +595,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .nu-tile:focus-visible .nu-thumb { outline: 2px solid var(--text); outline-offset: 4px; }
 /* Teinte affichée : filet de 1px + étiquette « affichée » */
 .nu-tile.is-cur .nu-thumb { outline: 1px solid var(--text); outline-offset: 4px; }
-.nu-tile.is-cur .nu-thumb::after { content: "affichée"; position: absolute; z-index: 1; left: 0; bottom: 0; padding: 2px 6px;
+.nu-tile.is-cur .nu-thumb::after { content: "current"; position: absolute; z-index: 1; left: 0; bottom: 0; padding: 2px 6px;
   font: 400 12px/16px var(--f-mono); letter-spacing: .08em; background: var(--ink); color: var(--text); }
 .nu-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 40vh;
   text-align: center; color: var(--muted); font: 400 16px/24px var(--f-ui); padding: 32px 0; }
@@ -605,8 +610,8 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .cmp::before { content: ""; position: absolute; z-index: 6; inset: var(--fi); border: 1px solid var(--line); pointer-events: none; }
 .cx-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 32px;
   padding: calc(var(--fi) + 16px) var(--pad-r) 16px var(--pad-l); border-bottom: 1px solid var(--line); }
-.cx-head h2 { font: 500 32px/40px var(--f-display); letter-spacing: -.02em; white-space: nowrap; }
-.cx-head h2 em { font-style: normal; font-weight: 200; color: var(--muted); letter-spacing: 0; }
+.cx-head h2 { font: 500 32px/40px var(--f-display); letter-spacing: -1px; white-space: nowrap; }
+.cx-head h2 em { font-style: normal; font-weight: 200; color: var(--muted); letter-spacing: -1px; }
 .cx-bar { display: flex; align-items: center; gap: 12px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px; margin: -2px; }
 .cx-bar::-webkit-scrollbar { display: none; }
 /* Débordement horizontal : fondu du bord où il reste du contenu (--fl / --fr écrits par app.js) */
@@ -672,8 +677,8 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .cmp .bead::after { left: 3px; right: 3px; bottom: -4px; height: 4px; }
 .cx-meta { padding-top: 14px; }
 .cx-id { display: flex; align-items: center; gap: 12px; height: 28px; min-width: 0; }
-.cx-nm { min-width: 0; font: 500 18px/28px var(--f-display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cx-nm em, .cx-rlab em, .cx-vtxt h3 em { font-style: normal; font-weight: 200; letter-spacing: 0; }
+.cx-nm { min-width: 0; font: 500 18px/28px var(--f-display); letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-nm em, .cx-rlab em, .cx-vtxt h3 em { font-style: normal; font-weight: 200; letter-spacing: -1px; }
 .cx-id .mono { margin-left: auto; flex: none; color: var(--muted); }
 .cx-rep { margin-top: 10px; border-top: 1px solid var(--line); }
 .cx-rep > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 30px; border-bottom: 1px solid var(--line); min-width: 0; }
@@ -684,10 +689,10 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .cx-rep dd .mono { width: 40px; text-align: right; color: var(--text); }
 .cx-up { font-weight: 400; }
 .cx-rep > .cx-q { height: 68px; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; padding-top: 7px; }
-.cx-q dt small { font: 400 12px/16px var(--f-ui); letter-spacing: 0; text-transform: none; color: var(--faint); margin-left: 4px; }
+.cx-q dt small { font: 400 12px/16px var(--f-ui); letter-spacing: -1px; color: var(--faint); margin-left: 4px; }
 .cx-q dd { display: block; height: 40px; white-space: normal; line-height: 20px; overflow: hidden; color: var(--text); }
 .cx-duel-h { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
-.cx-duel-h p { font: 500 24px/32px var(--f-display); letter-spacing: -.01em; }
+.cx-duel-h p { font: 500 24px/32px var(--f-display); letter-spacing: -1px; }
 .cx-duel-h p span { font-style: normal; font-weight: 200; color: var(--muted); }
 .cx-duel-h .mono { color: var(--muted); }
 .cx-grid.duel .cx-cell { cursor: pointer; }
@@ -735,7 +740,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .cx-rlab.a { left: 24px; }
 .cx-rlab.b { right: 24px; align-items: flex-end; text-align: right; }
 .cx-rlab .mono { color: var(--muted); }
-.cx-rlab b { max-width: 100%; font: 500 22px/28px var(--f-display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-rlab b { max-width: 100%; font: 500 22px/28px var(--f-display); letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-rideau.vert .cx-rlab { max-width: calc(100% - 32px); padding: 8px 12px; }
 .cx-rideau.vert .cx-rlab.a { top: 16px; bottom: auto; left: 16px; }
 .cx-rideau.vert .cx-rlab.b { bottom: 16px; left: 16px; right: auto; align-items: flex-start; text-align: left; }
@@ -765,7 +770,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
 .cx-vtxt { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 100%; text-align: center; min-width: 0; }
 .cx-verdict.side .cx-vtxt { align-items: flex-start; text-align: left; }
 .cx-vtxt > .mono { color: var(--muted); }
-.cx-vtxt h3 { font: 500 56px/64px var(--f-display); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.cx-vtxt h3 { font: 500 56px/64px var(--f-display); letter-spacing: -1px; overflow-wrap: anywhere; text-wrap: balance; }
 .cx-vsub { font: 400 14px/20px var(--f-ui); color: var(--muted); }
 .cx-vbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 12px; }
 .cx-verdict.side .cx-vbtns { justify-content: flex-start; }
@@ -888,7 +893,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
   display: flex; align-items: center; gap: 12px; padding: 0 20px 0 12px; border-radius: 22px;
   background: rgba(14,14,16,.92); color: var(--text);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 1px 0 rgba(255,255,255,.08), 0 12px 32px rgba(0,0,0,.36);
-  font-weight: 400; font-size: 13px; line-height: 20px; letter-spacing: .01em; white-space: nowrap; overflow: hidden;
+  font-weight: 400; font-size: 13px; line-height: 20px; letter-spacing: -1px; white-space: nowrap; overflow: hidden;
   opacity: 0; translate: 0 -8px; pointer-events: none;
   transition: opacity var(--d-ui) var(--e-out), translate var(--d-ui) var(--e-out); }
 /* pastille : bille de la teinte (même lumière que la bille de la fiche) */
@@ -1059,6 +1064,13 @@ body.lit .studio i { opacity: 1; }
    la mention PANTONE est portée par la ligne mono (code de l'étiquette, carte, vignettes). */
 .sp-name.pt .l1, .sp-name.pt .l2 { display: inline; }
 .sp-name.pt .l2:not(:empty)::before { content: " "; }
-.sp-name.pt .l2 { font-style: normal; font-weight: 200; letter-spacing: -.01em; }
-.nu-name b em { font-style: normal; font-weight: 300; letter-spacing: 0; }
+.sp-name.pt .l2 { font-style: normal; font-weight: 200; letter-spacing: -1px; }
+.nu-name b em { font-style: normal; font-weight: 300; letter-spacing: -1px; }
 em.sfx, .nu-name b em.sfx, .cx-vtxt h3 em.sfx { font-style: normal; font-weight: 200; }
+
+/* Ligne « Nº 001 ——— PANTONE » retirée : le nom de la teinte ouvre la fiche */
+.sp-n { display: none; }
+.spec .sp-name { margin-top: 0; }
+
+/* tout le texte en majuscules */
+body, button, input, textarea, select, input::placeholder, textarea::placeholder { text-transform: uppercase; }

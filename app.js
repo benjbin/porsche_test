@@ -16,21 +16,21 @@ const P_CAP = 0.686, P_ASC = 0.878, P_DSC = 0.21;   // Archivo : capitale, ascen
 // Bas de la boîte du titre (line-height lh) pour un rendu de hauteur ih dont le haut est à top
 const titleBottom = (top, ih, size, lh) => top + ih * ROOF + (1 - T_CLEAR) * P_CAP * size + lh / 2 - ((P_ASC - P_DSC) / 2) * size;
 const SIZES = [1200, 2000, 3500];
-const IV = "?v=p2";                  // version des rendus : change à chaque régénération (cache navigateur)
+const IV = "?v=p5";                  // version des rendus : change à chaque régénération (cache navigateur)
 const NEXT_WAIT = 4000;                // attente max du rendu cible avant de passer en aplat
 const SWAP_OUT = 260;                  // sortie du nom de l'étiquette (.spec.swap : 240 ms + marge)
 const D = { micro: 140, ui: 220, panel: 360, paint: 560, ambient: 900 };   // miroir des tokens CSS
 // Face à face (comparateur) retiré de l'interface : code conservé mais inatteignable (bouton, touche C, menu
 // d'une lame, nuancier, liens #cmp= qui retombent sur la vue normale). Repasser à true pour le réactiver.
 const COMPARE = false;
-const NOIMG_MSG = "Rendu indisponible — aperçu en aplat";
+const NOIMG_MSG = "Render unavailable — flat colour preview";
 // Familles pilotées par les données : ordre et libellés connus ci-dessous ; une clé inconnue de colors.json
 // est ajoutée à la fin (libellé dérivé de la clé) au chargement ; seules les familles présentes sont affichées.
 const FAMILY_ORDER = ["blanc", "gris", "noir", "beige", "brun", "rouge", "rose", "orange", "jaune", "vert", "bleu", "violet"];
 const FAMILIES = [                     // [clé, libellé FR, singulier FR]
-  ["blanc", "Blancs", "Blanc"], ["gris", "Gris", "Gris"], ["noir", "Noirs", "Noir"], ["beige", "Beiges", "Beige"],
-  ["brun", "Bruns", "Brun"], ["rouge", "Rouges", "Rouge"], ["rose", "Roses", "Rose"], ["orange", "Oranges", "Orange"],
-  ["jaune", "Jaunes", "Jaune"], ["vert", "Verts", "Vert"], ["bleu", "Bleus", "Bleu"], ["violet", "Violets", "Violet"],
+  ["blanc", "Whites", "White"], ["gris", "Greys", "Grey"], ["noir", "Blacks", "Black"], ["beige", "Beiges", "Beige"],
+  ["brun", "Browns", "Brown"], ["rouge", "Reds", "Red"], ["rose", "Pinks", "Pink"], ["orange", "Oranges", "Orange"],
+  ["jaune", "Yellows", "Yellow"], ["vert", "Greens", "Green"], ["bleu", "Blues", "Blue"], ["violet", "Purples", "Purple"],
 ];
 const FAM_EN = {
   vert: ["green"], bleu: ["blue"], rouge: ["red"], gris: ["grey", "gray"], noir: ["black"], blanc: ["white"],
@@ -634,8 +634,8 @@ const ptDesc = (name) => PANTONE.test(name) && PT_DESC.test(heroName(name));
 const splitName = (name) => {
   if (PANTONE.test(name)) {
     const h = heroName(name), d = h.match(PT_DESC);
-    if (d) return [d[1], d[2]];
-    const m = h.match(PT_SUFFIX); return m && m.index ? [h.slice(0, m.index), m[1]] : [h, ""];
+    if (d) return [d[1].replace(/\sC$/, " R"), d[2]];
+    const m = h.match(PT_SUFFIX); return m && m.index ? [h.slice(0, m.index), m[1] === "C" ? "R" : m[1]] : [h, ""];   // affichage : « 663 R »
   }
   const m = name.match(SUFFIX); return m ? [name.slice(0, m.index), m[1]] : [name, ""];
 };
@@ -675,7 +675,7 @@ function odoSet(i, dir = 0) {
     k++;
   });
   if (label.odoAnims.length) label.odoT = setTimeout(odoSettle, 520 + k * 40 + 80);
-  odoEl.parentElement?.setAttribute("aria-label", `Nº ${i + 1} sur ${COLORS.length}`);
+  odoEl.parentElement?.setAttribute("aria-label", `No. ${i + 1} of ${COLORS.length}`);
 }
 
 // Nom : mots enveloppés (masque de débordement) pour la révélation ; taille ajustée à la largeur par mesure
@@ -724,7 +724,7 @@ function setBead(c) {
   if (!beadEl || !c) return;
   beadEl.style.setProperty("--c", c.hex);
   beadEl.style.setProperty("--metal", String(metal(c)));
-  beadEl.title = `${spoken(c)} · ≈ ${c.hex.toUpperCase()} (approximation écran)`;
+  beadEl.title = `${spoken(c)} · ≈ ${c.hex.toUpperCase()} (screen approximation)`;
 }
 // Écrit l'étiquette. reveal : compteur à rouleaux + révélation du nom (au calage d'un changement)
 function writeSpec(c, reveal = false) {
@@ -734,12 +734,12 @@ function writeSpec(c, reveal = false) {
   const code = $("specCode");
   if (code) {
     code.textContent = tagOf(c);
-    const what = isPantone(c) ? `la référence ${refOf(c)}` : `le code ${c.code}`;
-    code.setAttribute("aria-label", `Copier ${what}`);
-    code.title = isPantone(c) ? "Copier la référence" : "Copier le code";
+    const what = isPantone(c) ? `reference ${refOf(c)}` : `code ${c.code}`;
+    code.setAttribute("aria-label", `Copy ${what}`);
+    code.title = isPantone(c) ? "Copy reference" : "Copy code";
   }
   const fam = $("specFam"); if (fam) fam.textContent = famLabel(c.family);
-  const fin = $("specFinish"); if (fin) fin.textContent = metal(c) ? "Métallisé" : "Uni";
+  const fin = $("specFinish"); if (fin) fin.textContent = metal(c) ? "Metallic" : "Solid";
   const fp = $("specFamPos");
   if (fp) fp.textContent = `· ${famLabel(c.family)} ${c.i - famStart[c.family] + 1}/${famCount[c.family]}`;
   setBead(c);
@@ -826,11 +826,11 @@ function updateFav() {
   const n = favs.size, fav = favs.has(COLORS[idx].code), b = $("fav");
   if (b) {
     b.setAttribute("aria-pressed", String(fav));
-    b.setAttribute("aria-label", (fav ? "Retirer des favoris" : "Ajouter aux favoris") + (n ? ` (${plural(n, "favori")})` : ""));
-    const l = $("favL"); if (l) l.textContent = fav ? "Favori ✓" : "Favori";
+    b.setAttribute("aria-label", (fav ? "Remove from favourites" : "Add to favourites") + (n ? ` (${plural(n, "favourite")})` : ""));
+    const l = $("favL"); if (l) l.textContent = fav ? "Favourite ✓" : "Favourite";
   }
   const tn = $("tFavN"); if (tn) tn.textContent = String(n);
-  $("tFav")?.setAttribute("aria-label", `Favoris (${n})`);
+  $("tFav")?.setAttribute("aria-label", `Favourites (${n})`);
   const sf = $("segFavN"); if (sf) sf.textContent = String(n);
   const sh = $("shareSel"); if (sh) sh.hidden = !(nu.fav && n > 0);
   const cs = $("cmpSel"); if (cs) cs.hidden = !COMPARE || !(nu.fav && n > 0);
@@ -846,7 +846,7 @@ function announce(i) {
   const live = $("fanLive");
   if (!live || !announceOn) return;
   const c = COLORS[i];
-  live.textContent = `${spoken(c)}, ${famLabel(c.family)}, ${i + 1} sur ${COLORS.length}`;
+  live.textContent = `${spoken(c)}, ${famLabel(c.family)}, ${i + 1} of ${COLORS.length}`;
 }
 
 function applyMeta() {
@@ -1104,7 +1104,7 @@ let userScrolling = false;   // rotation venue de l'utilisateur depuis le dernie
 let link = null;             // geste sur la voiture : l'éventail suit (mode lié)
 let suppressClick = false, suppressT = 0;
 
-const bladeLabel = (c) => `${spoken(c)}, ${famLabel(c.family)}${favs.has(c.code) ? ", favori" : ""}`;
+const bladeLabel = (c) => `${spoken(c)}, ${famLabel(c.family)}${favs.has(c.code) ? ", favourite" : ""}`;
 
 function buildFan() {
   let a = 0, html = "";
@@ -1122,12 +1122,12 @@ function buildFan() {
   FAMILIES.forEach(([k, label]) => {
     if (!famCount[k]) return;
     fan.famMid[k] = (fan.theta[famStart[k]] + fan.theta[famStart[k] + famCount[k] - 1]) / 2;
-    fh += `<button class="fan-fam off" type="button" data-f="${k}" tabindex="-1" aria-label="${label} : aller à la première teinte">${label}</button>`;
+    fh += `<button class="fan-fam off" type="button" data-f="${k}" tabindex="-1" aria-label="${label}: go to the first colour">${label}</button>`;
   });
   fanFams.innerHTML = fh;
   fan.labels = {};
   fanFams.querySelectorAll("[data-f]").forEach((b) => { fan.labels[b.dataset.f] = b; b._on = false; });
-  fanList.setAttribute("aria-label", `Éventail : ${plural(COLORS.length, "teinte")}`);
+  fanList.setAttribute("aria-label", `Fan: ${plural(COLORS.length, "colour")}`);
 }
 
 // Géométrie : mesurée au démarrage et au redimensionnement seulement
@@ -1628,8 +1628,8 @@ function wireFan() {
 
 const nuBody = $("nuBody"), qEl = $("q");
 const nu = { fav: false, q: "", tiles: [], secs: {}, cur: null, active: null, qT: 0, n: -1 };
-const finishOf = (c) => (metal(c) ? "Métallisé" : "Uni");
-const tileLabel = (c) => `${spoken(c)}, ${famLabel(c.family)}, ${finishOf(c).toLowerCase()}${favs.has(c.code) ? ", favori" : ""}`;
+const finishOf = (c) => (metal(c) ? "Metallic" : "Solid");
+const tileLabel = (c) => `${spoken(c)}, ${famLabel(c.family)}, ${finishOf(c).toLowerCase()}${favs.has(c.code) ? ", favourite" : ""}`;
 
 function buildNuancier() {
   let html = "";
@@ -1685,7 +1685,7 @@ function nuFilter() {
   }
   $("segAll")?.setAttribute("aria-pressed", String(!nu.fav));
   $("segFav")?.setAttribute("aria-pressed", String(nu.fav));
-  if (n !== nu.n) { nu.n = n; const ct = $("nuCount"); if (ct) ct.textContent = plural(n, "teinte"); }
+  if (n !== nu.n) { nu.n = n; const ct = $("nuCount"); if (ct) ct.textContent = plural(n, "colour"); }
   const sh = $("shareSel"); if (sh) sh.hidden = !(nu.fav && favs.size > 0);
   const cs = $("cmpSel"); if (cs) cs.hidden = !COMPARE || !(nu.fav && favs.size > 0);
   const em = $("nuEmpty");
@@ -1694,8 +1694,8 @@ function nuFilter() {
     if (!n) {
       const q = nu.q.trim();
       em.innerHTML = q
-        ? `<p>Aucune teinte pour “${esc(q)}”</p><small>Essayez une référence (${esc(slug((COLORS.find((c) => /^\d/.test(c.code)) ?? COLORS[0]).code))}), un nom ou une famille (vert, blue)</small><button class="btn" type="button" data-act="clear">Effacer la recherche</button>`
-        : `<p>Aucun favori — touchez ♥ sur une teinte</p><button class="btn" type="button" data-act="all">Voir les ${COLORS.length} teintes</button>`;
+        ? `<p>No colour matches “${esc(q)}”</p><small>Try a reference (${esc(slug((COLORS.find((c) => /^\d/.test(c.code)) ?? COLORS[0]).code))}), a name or a family (green, blue)</small><button class="btn" type="button" data-act="clear">Clear search</button>`
+        : `<p>No favourites yet — tap ♥ on a colour</p><button class="btn" type="button" data-act="all">See all ${COLORS.length} colours</button>`;
     } else em.textContent = "";
   }
   if (!nu.active || nu.active.hidden) {
@@ -1840,9 +1840,9 @@ function openLpMenu(el) {
   const fav = favs.has(c.code);
   lpMenu.innerHTML =
     `<div class="lp-head"><i class="lq" style="--c:${c.hex};--metal:${metal(c)}"></i><span>${esc(c.name)}</span></div>` +
-    `<button type="button" role="menuitem" data-a="fav">${HEART}<span>${fav ? "Retirer des favoris" : "Ajouter aux favoris"}</span></button>` +
-    (COMPARE ? `<button type="button" role="menuitem" data-a="cmp"${i === idx ? " disabled" : ""}>${ICON_CMP}<span>Comparer avec la teinte affichée</span></button>` : "") +
-    `<button type="button" role="menuitem" data-a="copy">${ICON_COPY}<span>${isPantone(c) ? "Copier la référence" : `Copier le code ${esc(c.code)}`}</span></button>`;
+    `<button type="button" role="menuitem" data-a="fav">${HEART}<span>${fav ? "Remove from favourites" : "Add to favourites"}</span></button>` +
+    (COMPARE ? `<button type="button" role="menuitem" data-a="cmp"${i === idx ? " disabled" : ""}>${ICON_CMP}<span>Compare with the current colour</span></button>` : "") +
+    `<button type="button" role="menuitem" data-a="copy">${ICON_COPY}<span>${isPantone(c) ? "Copy reference" : `Copy code ${esc(c.code)}`}</span></button>`;
   const t = bladeTip(i), w = 240;
   lpMenu.style.left = Math.round(clamp(t.x - w / 2, 8, innerWidth - w - 8)) + "px";
   lpMenu.style.top = "auto";
@@ -1878,7 +1878,7 @@ function wireLpMenu() {
     closeLpMenu();
     if (b.dataset.a === "fav") toggleFav(c.code);
     else if (b.dataset.a === "cmp") openCompare([dest(), i], { opener: fanList });
-    else if (b.dataset.a === "copy") toast((await copyText(refOf(c))) ? `${refOf(c)} copié` : "Copie impossible");
+    else if (b.dataset.a === "copy") toast((await copyText(refOf(c))) ? `${refOf(c)} copied` : "Couldn’t copy");
   });
   document.addEventListener("pointerdown", (e) => {
     if (lpMenu?.classList.contains("open") && !lpMenu.contains(e.target)) closeLpMenu();
@@ -1897,7 +1897,7 @@ function fireLongPress(el) {
 let hinted = (() => { try { return localStorage.getItem("atelier-hinted") === "1"; } catch { return false; } })();
 function setHintText() {
   const h = $("hint");
-  if (h) h.textContent = coarse.matches ? "Glissez l'éventail" : "Faites tourner l'éventail · ← →";
+  if (h) h.textContent = coarse.matches ? "Swipe the fan" : "Turn the fan · ← →";
 }
 // L'indice se pose au-dessus de l'index ; s'il toucherait l'étiquette ou les actions (téléphone),
 // il devient une petite légende pleine posée sur l'éventail, près du bord bas
@@ -1988,25 +1988,25 @@ function toggleFav(code = COLORS[idx].code) {
   // Nuancier filtré sur les favoris : une teinte retirée reste visible (cœur vide) jusqu'au prochain filtre
   if (!had) {
     if (code === COLORS[idx].code) pulseFav();
-    toast(`Ajoutée aux favoris · ${favs.size}`, isOpen("nuPanel") ? {} : { action: { label: "Voir", run: showFavs } });
-  } else toast("Retirée des favoris");
+    toast(`Added to favourites · ${favs.size}`, isOpen("nuPanel") ? {} : { action: { label: "View", run: showFavs } });
+  } else toast("Removed from favourites");
 }
 function showFavs() { openNuancier({ fav: true, opener: $("tFav") }); }
 function offerSelection(list) {
   const codes = [...new Set(list.map((i) => COLORS[i].code))];
   if (!codes.length) return;
   const n = codes.length;
-  toast(`Sélection partagée · ${plural(n, "teinte")}`, {
+  toast(`Shared selection · ${plural(n, "colour")}`, {
     duration: 9000,
     action: {
-      label: "Ajouter",
+      label: "Add",
       run: () => {
         let added = 0;
         codes.forEach((c) => { if (!favs.has(c)) { favs.add(c); added++; updateTileFav(c); } });
         saveFavs(); updateFav();
         if (isOpen("nuPanel")) nuFilter();
-        toast(added ? `${added} ajoutée${added > 1 ? "s" : ""} aux favoris` : "Déjà dans vos favoris",
-          { action: { label: "Voir", run: showFavs } });
+        toast(added ? `${added} added to favourites` : "Already in your favourites",
+          { action: { label: "View", run: showFavs } });
       },
     },
   });
@@ -2015,10 +2015,10 @@ async function shareSelection() {
   if (!favs.size) return;
   const url = location.href.split("#")[0] + "#sel=" + [...favs].map(slug).join(".");
   if (navigator.share) {
-    try { await navigator.share({ title: "Ma sélection — SC 410", url }); return; }
+    try { await navigator.share({ title: "My selection — SC 410", url }); return; }
     catch (e) { if (e?.name === "AbortError") return; }
   }
-  toast((await copyText(url)) ? "Lien de la sélection copié" : "Copie impossible");
+  toast((await copyText(url)) ? "Selection link copied" : "Couldn’t copy");
 }
 
 /* ---------- « Face à face » : 2 à 4 finalistes, trois modes, quatre décors, loupe synchronisée, repères ----------
@@ -3036,7 +3036,7 @@ function closeMenu(restoreFocus = true) {
 
 const FORMATS = { story: [1080, 1920, 1.6], square: [2000, 2000, 1.3], wide: [2560, 1440, 1.4] };
 const loadImg = (src) => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
-const DISPLAY_STACK = '"Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif';
+const DISPLAY_STACK = '"Gotham", "Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif';
 const MONO_STACK = '"Fragment Mono", "Fragment Mono Fallback", ui-monospace, Menlo, monospace';
 const TITLE_FONT = (px, w = 400) => `${w} ${px}px ${DISPLAY_STACK}`;
 let exporting = false;
@@ -3048,7 +3048,7 @@ async function exportImage(fmt, c = COLORS[idx]) {
   setMenuDisabled(true);
   try {
     const [W, H, zf] = FORMATS[fmt];
-    toast("Préparation…", { duration: 20000 });
+    toast("Preparing…", { duration: 20000 });
     const [bg] = await Promise.all([
       loadImg(`img/3500/${encodeURIComponent(c.code)}.webp${IV}`).catch(() => loadImg(`img/2000/${encodeURIComponent(c.code)}.webp${IV}`)),
       Promise.all([
@@ -3084,18 +3084,18 @@ async function exportImage(fmt, c = COLORS[idx]) {
     // Même traitement que l'étiquette : héros (« 7401 C ») ; la mention PANTONE / le code passe sur la ligne mono
     const ex = pad + br * 2 + Math.round(cs * 0.8);
     if (isPantone(c)) {
-      const [h1, h2] = splitName(c.name);
+      const [h1, h2] = splitName(c.name).map((t) => t.toUpperCase());
       o.fillText(h1, ex, H - pad - Math.round(cs * 1.2));
       if (h2) {
         const hx = ex + Math.round(o.measureText(h1 + " ").width);
         o.font = TITLE_FONT(Math.round(cs * 1.5), 200);
         o.fillText(h2, hx, H - pad - Math.round(cs * 1.2));
       }
-    } else o.fillText(c.name, ex, H - pad - Math.round(cs * 1.2));
+    } else o.fillText(c.name.toUpperCase(), ex, H - pad - Math.round(cs * 1.2));
     o.fillStyle = "rgba(244,242,238,.6)";
     o.font = `400 ${Math.round(cs * 0.55)}px ${MONO_STACK}`;
     if ("letterSpacing" in o) o.letterSpacing = `${Math.round(cs * 0.55 * 0.06)}px`;
-    o.fillText(`Nº ${fmt3(c.i)} · ${tagOf(c)} · ≈ ${c.hex.toUpperCase()}`, ex, H - pad);
+    o.fillText(`No. ${fmt3(c.i)} · ${tagOf(c)} · ≈ ${c.hex}`.toUpperCase(), ex, H - pad);
     // Logo en haut à gauche : « SC 410 » — Archivo Expanded, SC en 600, 410 en 300 (comme l'en-tête)
     const ls = Math.round(Math.min(W, H) * 0.026);
     o.fillStyle = "rgba(244,242,238,.92)";
@@ -3121,7 +3121,7 @@ async function exportImage(fmt, c = COLORS[idx]) {
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast("Image enregistrée");
+    toast("Image saved");
   } finally {
     exporting = false;
     setMenuDisabled(false);
@@ -3131,10 +3131,10 @@ async function exportImage(fmt, c = COLORS[idx]) {
 async function share() {
   const c = COLORS[idx], url = location.href.split("#")[0] + "#" + slug(c.code);
   if (navigator.share) {
-    try { await navigator.share({ title: `${c.name} — SC 410`, text: `${refOf(c) === c.code ? `${c.name} (${c.code})` : refOf(c)} · Nuancier SC 410`, url }); return; }
+    try { await navigator.share({ title: `${c.name} — SC 410`, text: `${refOf(c) === c.code ? `${c.name} (${c.code})` : refOf(c)} · SC 410 colour chart`, url }); return; }
     catch (e) { if (e?.name === "AbortError") return; }
   }
-  toast((await copyText(url)) ? "Lien copié" : "Copie impossible");
+  toast((await copyText(url)) ? "Link copied" : "Couldn’t copy");
 }
 
 /* ---------- Liens profonds : #5ZA, #cmp=5ZA,PR0, #sel=5ZA.PR0.6RY (insensibles à la casse) ---------- */
@@ -3251,7 +3251,7 @@ function wire() {
   on("cmpSel", () => openCompare(favFinalists(), { opener: $("cmpSel") }));
   on("specCode", async () => {
     const c = COLORS[idx], ref = refOf(c);
-    toast((await copyText(ref)) ? (isPantone(c) ? `${ref} copié` : `Code ${ref} copié`) : "Copie impossible");
+    toast((await copyText(ref)) ? (isPantone(c) ? `${ref} copied` : `Code ${ref} copied`) : "Couldn’t copy");
   });
   on("btnExport", (e) => {
     e.stopPropagation();
@@ -3263,7 +3263,7 @@ function wire() {
     const b = e.target.closest("[data-fmt]"); if (!b || b.disabled) return;
     closeMenu();
     if (b.dataset.fmt === "share") return void share();
-    exportImage(b.dataset.fmt).catch(() => toast("Export impossible"));
+    exportImage(b.dataset.fmt).catch(() => toast("Export failed"));
   });
   document.addEventListener("click", (e) => { if (menuOpen() && !e.target.closest(".menu-wrap")) closeMenu(false); });
   document.querySelector(".menu-wrap")?.addEventListener("focusout", (e) => {
@@ -3370,9 +3370,9 @@ let booting = false, attempt = 0;
 function bootError() {
   body.classList.add("boot-error");
   if (bootEl) {
-    bootEl.innerHTML = `<span class="mono">Les teintes n'ont pas pu être chargées.</span><button class="btn" id="retry" type="button">Réessayer</button>`;
+    bootEl.innerHTML = `<span class="mono">The colours couldn’t be loaded.</span><button class="btn" id="retry" type="button">Try again</button>`;
     $("retry")?.focus({ preventScroll: true });
-  } else toast("Les teintes n'ont pas pu être chargées.", { duration: 8000, action: { label: "Réessayer", run: boot } });
+  } else toast("The colours couldn’t be loaded.", { duration: 8000, action: { label: "Try again", run: boot } });
 }
 bootEl?.addEventListener("click", (e) => { if (e.target.closest("#retry")) boot(); });
 
@@ -3383,7 +3383,7 @@ async function boot() {
   if (bootEl && bootEl.innerHTML !== bootHTML) bootEl.innerHTML = bootHTML;
   let data;
   try {
-    const res = await fetch(`colors.json${IV}`, attempt++ ? { cache: "reload" } : undefined);
+    const res = await fetch(`colors.json?v=e1`, attempt++ ? { cache: "reload" } : undefined);
     if (!res.ok) throw new Error(String(res.status));
     data = await res.json();
     if (!Array.isArray(data) || !data.length) throw new Error("format");
@@ -3407,15 +3407,15 @@ boot();
    Les jantes ne dépendent pas de la teinte : img/{taille}/_rim-{finition}.webp, superposé à #shotCur / #shotNext
    et recopiant leurs translate / opacity / visibility (le volet et le fondu restent intacts). */
 const RIMS = [
-  { id: "argent", name: "Argent", sw: "#c4c7cc" },
+  { id: "argent", name: "Silver", sw: "#c4c7cc" },
   { id: "graphite", name: "Graphite", sw: "#4b5057" },
-  { id: "noir", name: "Noir brillant", sw: "#111113" },
-  { id: "noir-mat", name: "Noir satiné", sw: "#232325" },
+  { id: "noir", name: "Gloss black", sw: "#111113" },
+  { id: "noir-mat", name: "Satin black", sw: "#232325" },
   { id: "bronze", name: "Bronze", sw: "#6e5537" },
   { id: "or", name: "Champagne", sw: "#c4a873" },
-  { id: "blanc", name: "Blanc", sw: "#e9e7e2" },
+  { id: "blanc", name: "White", sw: "#e9e7e2" },
 ];
-const RIM0 = "argent", RIV = "?v=r1";
+const RIM0 = "argent", RIV = "?v=r2";
 const rimUrl = (size, id) => `img/${size}/_rim-${id}.webp${RIV}`;
 let rim = (() => { try { const v = localStorage.getItem("atelier-rim"); return RIMS.some((r) => r.id === v) ? v : RIM0; } catch { return RIM0; } })();
 function rimFor(shot, layer) {
@@ -3440,12 +3440,12 @@ function setRim(id, { announce = true } = {}) {
   try { localStorage.setItem("atelier-rim", id); } catch {}
   syncRimUi();
   rimFor(shotCur, $("rimCur")); rimFor(shotNext, $("rimNext"));
-  if (announce) toast(`Jantes ${RIMS.find((r) => r.id === id).name.toLowerCase()}`);
+  if (announce) toast(`${RIMS.find((r) => r.id === id).name} wheels`);
 }
 function syncRimUi() {
   const r = RIMS.find((x) => x.id === rim);
   $("btnRims")?.style.setProperty("--rim", r.sw);
-  $("btnRims")?.setAttribute("aria-label", `Jantes : ${r.name}`);
+  $("btnRims")?.setAttribute("aria-label", `Wheels: ${r.name}`);
   $("rimMenu")?.querySelectorAll("[data-rim]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.rim === rim)));
   $("rimRadios")?.querySelectorAll("[data-rim]").forEach((b) => {
     const on = b.dataset.rim === rim;

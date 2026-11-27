@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0b">
-<title>SC 410 — Nuancier</title>
-<meta name="description" content="SC 410 — le nuancier : teintes PANTONE unies et métallisées, en rendu sur la voiture.">
+<title>SC 410 — Colour chart</title>
+<meta name="description" content="SC 410 — the colour chart: solid and metallic PANTONE colours, rendered on the car.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/archivo-latin.woff2?v=t1" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/gotham-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fragment-mono-latin.woff2?v=t1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=t5">
+<link rel="stylesheet" href="styles.css?v=t10">
 </head>
 <body>
 
-<main class="stage" id="stage" aria-label="Showroom : glissez pour changer de teinte">
+<main class="stage" id="stage" aria-label="Showroom: swipe to change colour">
   <div class="rig" id="rig">
     <img class="shot" id="shotNext" alt="" draggable="false">
     <img class="shot rim" id="rimNext" alt="" draggable="false" hidden>
@@ -25,7 +25,7 @@
   </div>
 </main>
 
-<div class="boot" id="boot" aria-live="polite"><span class="mono">Préparation du showroom…</span><i class="boot-line"></i></div>
+<div class="boot" id="boot" aria-live="polite"><span class="mono">Preparing the showroom…</span><i class="boot-line"></i></div>
 
 <!-- Épreuve d'impression : filet de cadre + traits de coupe -->
 <div class="frame" aria-hidden="true"></div>
@@ -33,21 +33,19 @@
 
 <header class="top">
   <div class="mark"><span class="logo" role="img" aria-label="SC 410">SC <b>410</b></span></div>
-  <span class="band mono" aria-hidden="true">Nuancier Pantone</span>
-  <nav class="tools" aria-label="Nuancier">
-    <button class="tool" id="tSearch" type="button" aria-haspopup="dialog" aria-controls="nuPanel" aria-label="Rechercher une teinte" title="Rechercher ( / )"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="tl">Rechercher</span><kbd>/</kbd></button>
-    <button class="tool" id="tFav" type="button" aria-haspopup="dialog" aria-controls="nuPanel" aria-label="Favoris (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="tn" id="tFavN">0</span></button>
-    <button class="tool" id="tAll" type="button" aria-haspopup="dialog" aria-controls="nuPanel" aria-label="Ouvrir le nuancier" title="Nuancier (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg><span class="tl">Nuancier</span><kbd>G</kbd></button>
+  <nav class="tools" aria-label="Colour chart">
+    <button class="tool" id="tSearch" type="button" aria-haspopup="dialog" aria-controls="nuPanel" aria-label="In a glimpse: search colours" title="In a glimpse ( / )"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="tl">In a glimpse</span><kbd>/</kbd></button>
+    <button class="tool" id="tFav" type="button" aria-haspopup="dialog" aria-controls="nuPanel" aria-label="Favourites (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="tn" id="tFavN">0</span></button>
   </nav>
 </header>
 
-<section class="dock" id="dock" aria-label="Teinte affichée">
+<section class="dock" id="dock" aria-label="Current colour">
   <div class="dock-row">
     <div class="spec" id="spec">
       <div class="sp-n">
         <span class="ix mono" id="specN"><span aria-hidden="true">Nº</span> <span class="odo" id="specI" aria-hidden="true"></span></span>
         <i class="sp-rule" aria-hidden="true"></i>
-        <button class="code mono" id="specCode" type="button" title="Copier la référence"></button>
+        <button class="code mono" id="specCode" type="button" title="Copy reference"></button>
       </div>
       <h1 class="sp-name" id="specName"><span class="l1" id="specL1"></span><span class="l2" id="specL2"></span></h1>
       <div class="sp-foot">
@@ -55,11 +53,11 @@
         <i class="bead" id="bead"></i>
       </div>
       <dl class="sp-row">
-        <div><dt class="mono">Famille</dt><dd id="specFam"></dd></div>
-        <div><dt class="mono">Finition</dt><dd id="specFinish"></dd></div>
+        <div><dt class="mono">Family</dt><dd id="specFam"></dd></div>
+        <div><dt class="mono">Finish</dt><dd id="specFinish"></dd></div>
       </dl>
       <div class="rimbar" id="rimBar">
-        <span class="rb-l mono" id="rimLbl">Jantes</span>
+        <span class="rb-l mono" id="rimLbl">Wheels</span>
         <div class="rb-sw" id="rimRadios" role="radiogroup" aria-labelledby="rimLbl"></div>
         <span class="rb-name" id="rimName" aria-hidden="true"></span>
       </div>
@@ -67,17 +65,17 @@
     </div>
     <div class="ctrls">
       <div class="rim-wrap">
-        <button class="act" id="btnRims" type="button" aria-label="Jantes" aria-haspopup="menu" aria-controls="rimMenu" aria-expanded="false" title="Couleur des jantes"><i class="rim-ic" aria-hidden="true"></i><span class="al">Jantes</span></button>
-        <div class="menu rim-menu" id="rimMenu" role="menu" aria-label="Couleur des jantes"></div>
+        <button class="act" id="btnRims" type="button" aria-label="Wheels" aria-haspopup="menu" aria-controls="rimMenu" aria-expanded="false" title="Wheel colour"><i class="rim-ic" aria-hidden="true"></i><span class="al">Wheels</span></button>
+        <div class="menu rim-menu" id="rimMenu" role="menu" aria-label="Wheel colour"></div>
       </div>
-      <button class="act" id="fav" type="button" aria-pressed="false" aria-label="Ajouter aux favoris" title="Favori (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="al" id="favL">Favori</span></button>
+      <button class="act" id="fav" type="button" aria-pressed="false" aria-label="Add to favourites" title="Favourite (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="al" id="favL">Favourite</span></button>
       <div class="menu-wrap">
-        <button class="act" id="btnExport" type="button" aria-label="Exporter ou partager" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v6h14v-6"/></svg><span class="al">Exporter</span></button>
+        <button class="act" id="btnExport" type="button" aria-label="Export or share" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v6h14v-6"/></svg><span class="al">Export</span></button>
         <div class="menu" id="menu">
           <button type="button" data-fmt="story">Story <small>9:16</small></button>
-          <button type="button" data-fmt="square">Carré <small>1:1</small></button>
-          <button type="button" data-fmt="wide">Paysage <small>16:9</small></button>
-          <button type="button" data-fmt="share">Partager le lien <small>URL</small></button>
+          <button type="button" data-fmt="square">Square <small>1:1</small></button>
+          <button type="button" data-fmt="wide">Landscape <small>16:9</small></button>
+          <button type="button" data-fmt="share">Share link <small>URL</small></button>
         </div>
       </div>
     </div>
@@ -85,8 +83,8 @@
 </section>
 
 <!-- L'éventail : une lame par teinte autour d'un pivot sous le bord bas -->
-<section class="fan" id="fan" aria-label="Éventail des teintes">
-  <div class="fan-list" id="fanList" role="listbox" tabindex="0" aria-orientation="horizontal" aria-label="Éventail des teintes">
+<section class="fan" id="fan" aria-label="Colour fan">
+  <div class="fan-list" id="fanList" role="listbox" tabindex="0" aria-orientation="horizontal" aria-label="Colour fan">
     <div class="fan-rot" id="fanRot"></div>
   </div>
   <i class="fan-gloss" aria-hidden="true"></i>
@@ -98,22 +96,22 @@
 <div class="fan-card" id="fanCard" aria-hidden="true"><span class="fc-img lq"><img alt="" width="240" height="96" decoding="async"></span><span class="fc-txt"><b></b><span class="mono"></span></span></div>
 
 <!-- Menu d'une lame (appui long, écrans tactiles) -->
-<div class="menu lp-menu" id="lpMenu" role="menu" aria-label="Actions sur la teinte"></div>
+<div class="menu lp-menu" id="lpMenu" role="menu" aria-label="Colour actions"></div>
 
 <!-- Le Nuancier : toutes les teintes, recherche, favoris -->
 <section class="panel nu" id="nuPanel" role="dialog" aria-modal="true" aria-labelledby="nuTitle">
   <div class="panel-head nu-head">
-    <h2 id="nuTitle">Le Nuancier</h2>
-    <button class="btn sq" id="closeNu" type="button" aria-label="Fermer le nuancier"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="nuTitle">Colour chart</h2>
+    <button class="btn sq" id="closeNu" type="button" aria-label="Close the colour chart"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="nu-tools">
       <label class="nu-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
-        <input id="q" type="search" placeholder="Référence, nom ou famille" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Rechercher une teinte : référence (7401), nom ou famille" aria-controls="nuBody"></label>
-      <div class="nu-seg" role="group" aria-label="Filtre">
-        <button type="button" id="segAll" aria-pressed="true">Toutes <span class="mono" id="segAllN"></span></button>
-        <button type="button" id="segFav" aria-pressed="false">Favoris <span class="mono" id="segFavN">0</span></button>
+        <input id="q" type="search" placeholder="Reference, name or family" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Search colours: reference (7401), name or family" aria-controls="nuBody"></label>
+      <div class="nu-seg" role="group" aria-label="Filter">
+        <button type="button" id="segAll" aria-pressed="true">All <span class="mono" id="segAllN"></span></button>
+        <button type="button" id="segFav" aria-pressed="false">Favourites <span class="mono" id="segFavN">0</span></button>
       </div>
       <span class="nu-count mono" id="nuCount" aria-live="polite"></span>
-      <button class="nu-share" id="shareSel" type="button" hidden>Partager la sélection</button>
+      <button class="nu-share" id="shareSel" type="button" hidden>Share selection</button>
     </div>
   </div>
   <div class="nu-body" id="nuBody"></div>
@@ -155,6 +153,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=t5"></script>
+<script type="module" src="app.js?v=t12"></script>
 </body>
 </html>
