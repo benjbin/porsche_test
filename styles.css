@@ -1211,3 +1211,32 @@ body, button, input, textarea, select, input::placeholder, textarea::placeholder
 
 /* Cadre fin et repères de coupe autour de la page : retirés */
 .frame, .crops { display: none; }
+
+/* ===== Mobile : finitions (aperçu d'export, recherche, étriers) ===== */
+@media (max-width: 640px) {
+  /* la croix ne recouvre plus l'image : elle passe dans la barre, à gauche, sous le pouce */
+  .xp-x { top: auto; right: auto; bottom: 14px; left: 10px; }
+  .xp-bar { padding-left: 56px; }
+  .xp-img img { max-height: calc(100dvh - 24px - 10px - 64px - 2px); }
+  /* placeholder entier ; 16px évite le zoom automatique d'iOS au focus */
+  .nu-search input, .cx-search input { font-size: 16px; }
+}
+@media (min-width: 375px) and (max-width: 640px) { #calRadios button { width: 28px; } }
+@media (min-width: 360px) and (max-width: 374px) { #calRadios button { width: 26px; } }
+/* téléphone en paysage : les rangées Jantes/Étriers repassent dans le menu compact (bouton jante à droite) */
+@media (max-height: 500px) and (orientation: landscape) { #rimBar, #calBar { display: none; } }
+/* menu jantes/étriers (paysage téléphone) : grille de pastilles au lieu d'une liste trop haute */
+.rim-menu { grid-template-columns: repeat(9, 36px); min-width: 0; padding: 6px 10px 8px; }
+.rim-menu .rim-sep { grid-column: 1 / -1; margin: 0; padding: 8px 2px 4px; border-top: 1px solid var(--line); }
+.rim-menu .rim-sep0 { padding-top: 4px; border-top: 0; }
+.rim-menu button { position: relative; justify-content: center; gap: 0; min-height: 44px; padding: 0; }
+.rim-menu button:hover { background: none; }
+.rim-menu button::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 12px; height: 1px; margin-left: -6px;
+  border: 0; rotate: none; translate: none; background: var(--text); opacity: 0; }
+.rim-menu button[aria-checked="true"]::after { opacity: 1; }
+.rim-menu .rim-ph { width: 26px; height: 26px; }
+.rim-menu .cal-sw { width: 11px; height: 22px; }
+.rim-menu button:hover > *, .rim-menu button[aria-checked="true"] > * { opacity: 1; }
+.rim-menu button[aria-checked="true"] .rim-ph { box-shadow: 0 0 0 2px var(--ink-2), 0 0 0 3px var(--text); }
+.rim-menu button[aria-checked="true"] .cal-sw { box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 0 0 2px var(--ink-2), 0 0 0 3px var(--text); }
+.rm-n { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

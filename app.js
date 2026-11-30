@@ -3490,9 +3490,11 @@ function closeRimMenu(restoreFocus = true) {
 function wireRims() {
   const btn = $("btnRims"), menu = $("rimMenu"), wrap = btn?.closest(".rim-wrap");
   if (!btn || !menu) return;
-  menu.innerHTML = RIMS.map((r) => `<button type="button" role="menuitemradio" data-rim="${r.id}" aria-checked="false"><i class="rim-sw" style="--rim:${r.sw}"></i>${r.name}</button>`).join("")
+  // menu compact (téléphone en paysage) : deux rangées de pastilles, mêmes vignettes que la fiche
+  menu.innerHTML = `<p class="rim-sep rim-sep0 mono" aria-hidden="true">Wheels</p>`
+    + RIMS.map((r) => `<button type="button" role="menuitemradio" data-rim="${r.id}" aria-checked="false" title="${r.name}"><img class="rim-ph" src="img/rimsw/${r.id}.webp?v=1" alt="" width="26" height="26" decoding="async" draggable="false"><span class="rm-n">${r.name} wheels</span></button>`).join("")
     + `<p class="rim-sep mono" aria-hidden="true">Calipers</p>`
-    + CALS.map((c) => `<button type="button" role="menuitemradio" data-cal="${c.id}" aria-checked="false"><i class="rim-sw" style="--rim:${c.sw}"></i>${c.name} calipers</button>`).join("");
+    + CALS.map((c) => `<button type="button" role="menuitemradio" data-cal="${c.id}" aria-checked="false" title="${c.name}"><i class="cal-sw" style="--rim:${c.sw}"></i><span class="rm-n">${c.name} calipers</span></button>`).join("");
   const radios = $("rimRadios");
   if (radios) {
     radios.innerHTML = RIMS.map((r) => `<button type="button" role="radio" data-rim="${r.id}" aria-checked="false" aria-label="${r.name}" title="${r.name}"><img class="rim-ph" src="img/rimsw/${r.id}.webp?v=1" alt="" width="30" height="30" decoding="async" draggable="false"></button>`).join("");
