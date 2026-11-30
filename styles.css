@@ -12,7 +12,6 @@
    Archivo (Omnibus-Type), variable graisse 100–900 × chasse 62–125 % : un seul fichier, deux voix.
      « Archivo »          : chasse normale — interface, texte courant.
      « Archivo Expanded » : même fichier, chasse figée à 125 % (le navigateur règle l'axe wdth) — logo, nom héros, titres.
-   Fragment Mono (Wei Huang) : données, références, petites capitales techniques.
    Repli : Arial / Courier New recalés (size-adjust, ascent/descent) pour éviter tout saut de mise en page. */
 @font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 100 200; src: url("fonts/gotham-200.woff2") format("woff2"); }
 @font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 300; src: url("fonts/gotham-300.woff2") format("woff2"); }
@@ -31,18 +30,10 @@
 @font-face { font-family: "Archivo Expanded"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 125%;
   src: url("fonts/archivo-latin-ext.woff2?v=t1") format("woff2-variations"), url("fonts/archivo-latin-ext.woff2?v=t1") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "Fragment Mono"; font-style: normal; font-display: swap; font-weight: 400;
-  src: url("fonts/fragment-mono-latin.woff2?v=t1") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Fragment Mono"; font-style: normal; font-display: swap; font-weight: 400;
-  src: url("fonts/fragment-mono-latin-ext.woff2?v=t1") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Archivo Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans");
   size-adjust: 99%; ascent-override: 88.7%; descent-override: 21.2%; line-gap-override: 0%; }
 @font-face { font-family: "Archivo Expanded Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans");
   size-adjust: 128%; ascent-override: 68.6%; descent-override: 16.4%; line-gap-override: 0%; }
-@font-face { font-family: "Fragment Mono Fallback"; src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono");
-  size-adjust: 103%; ascent-override: 92.2%; descent-override: 24.3%; line-gap-override: 0%; }
 
 :root {
   --ink: #0a0a0b;
@@ -62,12 +53,12 @@
   --r: 0;
 
   /* Typographie — Archivo (interface), Archivo Expanded (logo, nom héros, titres : la carrosserie large),
-     Fragment Mono (données, références). Contraste par la graisse et la chasse, jamais par l'italique. */
+     Gotham partout (y compris données et références). Contraste par la graisse et la chasse, jamais par l'italique. */
   --f-ui: "Gotham", "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif;
   --f-display: "Gotham", "Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif;
   --f-title: var(--f-display);
   --f-serif: var(--f-display);
-  --f-mono: "Fragment Mono", "Fragment Mono Fallback", ui-monospace, Menlo, monospace;
+  --f-mono: "Gotham", "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif;   /* tout en Gotham : les petites capitales techniques gardent leur approche, chiffres tabulaires */
   --track-caps: .1em;
 
   /* Mouvement — miroir des constantes de app.js */
@@ -137,7 +128,7 @@ svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColo
   stroke-linecap: round; stroke-linejoin: round; flex: none; }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.mono { font-family: var(--f-mono); font-size: 12px; font-weight: 400; line-height: 16px; letter-spacing: var(--track-caps);
+.mono { font-variant-numeric: tabular-nums; font-family: var(--f-mono); font-size: 12px; font-weight: 400; line-height: 16px; letter-spacing: var(--track-caps);
   text-transform: uppercase; font-variant-numeric: tabular-nums; }
 
 /* ---------- Laque : une seule recette pour toute pastille de teinte ----------
@@ -1134,3 +1125,89 @@ body, button, input, textarea, select, input::placeholder, textarea::placeholder
   .xp-x { top: 18px; right: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .xprev, .xp-card { transition: none; } }
+
+/* ---------- Fiche options : tableau à filets (Famille / Finition, Jantes, Étriers) ----------
+   Colonne d'étiquettes 88 px, pastilles au px entier, valeur + rang alignés à droite. */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sp-row { align-items: center; gap: 0; height: 48px; margin-top: 0; border-bottom: 1px solid var(--line); }
+.sp-row > div { flex: none; align-items: center; gap: 0; }
+.sp-row > div:first-child { width: 50%; }
+.sp-row dt { flex: none; width: 88px; }
+.sp-row > div + div dt { width: auto; margin-right: 14px; }
+.rimbar, #calBar { display: grid; grid-template-columns: 88px auto minmax(0, 1fr); align-items: center; column-gap: 0;
+  height: 56px; margin-top: 0; border-bottom: 1px solid var(--line); }
+.rb-l { width: auto; }
+.rb-sw { gap: 0; margin: 0 0 0 -8px; }
+.rb-sw button { position: relative; width: 36px; height: 48px; border-radius: 0; }
+#calRadios button { width: 28px; }
+.rb-val { justify-self: end; display: flex; align-items: baseline; gap: 12px; min-width: 0; padding-left: 12px; }
+.rb-name { margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.rb-ix { color: var(--faint); }   /* style .mono du site, sans variante de taille ni d’approche */
+
+/* jante miniature : vraie jante extraite du rendu (96 px, net jusqu'à ×3), recadrée en disque */
+.rim-ph { display: block; width: 30px; height: 30px; border-radius: 50%; opacity: .85; user-select: none;
+  transition: opacity var(--d-micro) var(--e-out), box-shadow var(--d-micro) var(--e-out); }
+/* étrier : capsule verticale avec reflet de laque */
+.cal-sw { display: block; width: 12px; height: 24px; border-radius: 6px; opacity: .72;
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.42) 34%, rgba(255,255,255,0) 62%, rgba(0,0,0,.22) 100%), var(--rim);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 0 0 1px rgba(0,0,0,.4);
+  transition: opacity var(--d-micro) var(--e-out), box-shadow var(--d-micro) var(--e-out); }
+.rb-sw button:hover > *, .rb-sw button:focus-visible > *, .rb-sw button[aria-checked="true"] > * { opacity: 1; }
+.rb-sw button[aria-checked="true"] .rim-ph { box-shadow: 0 0 0 2px var(--ink), 0 0 0 3px var(--text); }
+.rb-sw button[aria-checked="true"] .cal-sw { box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 0 0 2px var(--ink), 0 0 0 3px var(--text); }
+/* repère sous la pastille choisie */
+.rb-sw button::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 12px; height: 1px; margin-left: -6px;
+  background: var(--text); opacity: 0; transition: opacity var(--d-micro) var(--e-out); }
+.rb-sw button[aria-checked="true"]::after { opacity: 1; }
+
+@media (max-width: 640px) {
+  .sp-row { flex-direction: column; align-items: stretch; height: auto; padding: 8px 0; }
+  .sp-row > div, .sp-row > div:first-child { width: auto; height: 20px; }
+  .sp-row dt, .sp-row > div + div dt { width: 80px; margin: 0; }
+  .ctrls { bottom: 94px; }   /* face à Famille / Finition (deux lignes), au-dessus des rangées jantes / étriers */
+  .rimbar, #calBar { grid-template-columns: 80px auto minmax(0, 1fr); height: 48px; }
+  .rb-sw { margin-left: -6px; }
+  .rb-sw button { width: 34px; height: 44px; }
+  #calRadios button { width: 24px; }
+  .rim-ph { width: 26px; height: 26px; }
+  .cal-sw { width: 11px; height: 22px; }
+  .rb-val { display: none; }
+}
+
+/* ---------- Indice « Turn the fan » : deux touches fléchées en filet, le libellé entre elles ---------- */
+.fan-hint { display: flex; align-items: center; gap: 14px; font: 500 11px/16px var(--f-ui); letter-spacing: .24em; color: var(--muted); }
+.fan-hint .ht { padding-left: .24em; }   /* compense l'approche après la dernière lettre : centrage optique */
+.fan-hint .hk { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--line-2), inset 0 -2px 0 rgba(255,255,255,.06); color: var(--text); }
+.fan-hint .hk svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+.fan-hint.touch .hk { box-shadow: none; width: 14px; }
+.fan-hint.on-fan { padding: 6px 10px; gap: 12px; border-radius: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .fan-hint .hk-l svg { animation: hk-l 2.4s var(--e-out) infinite; }
+  .fan-hint .hk-r svg { animation: hk-r 2.4s var(--e-out) 1.2s infinite; }
+}
+@keyframes hk-l { 0%, 40%, 100% { translate: 0 0; } 18% { translate: -2px 0; } }
+@keyframes hk-r { 0%, 40%, 100% { translate: 0 0; } 18% { translate: 2px 0; } }
+
+/* ---------- Favori / Partager : pastilles fantômes ----------
+   Au repos : texte atténué, aucun cadre. Au survol : filet de pastille + voile, texte plein, l'icône réagit
+   (le cœur bat, la flèche monte). Le texte reste calé sur la marge droite (marge négative = padding). */
+@media (min-width: 641px) and (min-height: 501px) {
+  .ctrls { gap: 4px; margin-right: -16px; }
+  .act { height: 40px; padding: 0 16px; gap: 10px; border-radius: 20px; color: var(--muted);
+    transition: color var(--d-micro) var(--e-out), box-shadow var(--d-micro) var(--e-out), background-color var(--d-micro) var(--e-out); }
+  .act .al, .act:hover .al, .act[aria-expanded="true"] .al { text-decoration: none; }
+  .act:hover, .act[aria-expanded="true"], .act:focus-visible { color: var(--text); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .act:active { background: rgba(255,255,255,.09); }
+  #fav[aria-pressed="true"] { color: var(--text); }
+}
+.act svg { transition: translate var(--d-micro) var(--e-out); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #fav:hover svg { animation: fav-beat 900ms var(--e-out); }
+  #btnExport:hover svg, #btnExport[aria-expanded="true"] svg { translate: 0 -2px; }
+}
+#fav[aria-pressed="true"] svg { animation: fav-beat 600ms var(--e-out); }
+@keyframes fav-beat { 0%, 100% { scale: 1; } 20% { scale: 1.2; } 40% { scale: .96; } 60% { scale: 1.08; } }
+
+/* Cadre fin et repères de coupe autour de la page : retirés */
+.frame, .crops { display: none; }

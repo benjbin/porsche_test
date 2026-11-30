@@ -8,8 +8,7 @@
 <meta name="description" content="SC 410 — the colour chart: solid and metallic PANTONE colours, rendered on the car.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/gotham-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/fragment-mono-latin.woff2?v=t1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=t22">
+<link rel="stylesheet" href="styles.css?v=t32">
 </head>
 <body>
 
@@ -61,12 +60,12 @@
       <div class="rimbar" id="rimBar">
         <span class="rb-l mono" id="rimLbl">Wheels</span>
         <div class="rb-sw" id="rimRadios" role="radiogroup" aria-labelledby="rimLbl"></div>
-        <span class="rb-name" id="rimName" aria-hidden="true"></span>
+        <span class="rb-val" aria-hidden="true"><span class="rb-name" id="rimName"></span><span class="rb-ix mono" id="rimIx"></span></span>
       </div>
       <div class="rimbar" id="calBar">
         <span class="rb-l mono" id="calLbl">Calipers</span>
         <div class="rb-sw" id="calRadios" role="radiogroup" aria-labelledby="calLbl"></div>
-        <span class="rb-name" id="calName" aria-hidden="true"></span>
+        <span class="rb-val" aria-hidden="true"><span class="rb-name" id="calName"></span><span class="rb-ix mono" id="calIx"></span></span>
       </div>
       <span class="fampos" id="specFamPos"></span>
     </div>
@@ -160,6 +159,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=t25"></script>
+<script type="module" src="app.js?v=t36"></script>
 </body>
 </html>

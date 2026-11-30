@@ -15,8 +15,9 @@ const T_CLEAR = 0.72;                  // part de la hauteur de capitale visible
 const P_CAP = 0.686, P_ASC = 0.878, P_DSC = 0.21;   // Archivo : capitale, ascendante, descendante (em)
 // Bas de la boîte du titre (line-height lh) pour un rendu de hauteur ih dont le haut est à top
 const titleBottom = (top, ih, size, lh) => top + ih * ROOF + (1 - T_CLEAR) * P_CAP * size + lh / 2 - ((P_ASC - P_DSC) / 2) * size;
-const SIZES = [1200, 2000, 3500];
-const IV = "?v=p9";                  // version des rendus : change à chaque régénération (cache navigateur)
+const SIZES = [1200, 2000, 3500, 7000];   // 7000 : toile ×2, détail réel de la source HD (voiture nette au zoom)
+const CX_SIZES = [1200, 2000, 3500];       // comparateur / décors : masques _car jusqu’à 3500
+const IV = "?v=p10";                  // version des rendus : change à chaque régénération (cache navigateur)
 const NEXT_WAIT = 4000;                // attente max du rendu cible avant de passer en aplat
 const SWAP_OUT = 260;                  // sortie du nom de l'étiquette (.spec.swap : 240 ms + marge)
 const D = { micro: 140, ui: 220, panel: 360, paint: 560, ambient: 900 };   // miroir des tokens CSS
@@ -397,7 +398,7 @@ function updateInk() {
 // Plus petite taille donnant ≥ 1 px image par px physique (object-fit: cover dans la rig).
 function imgUrl(code) {
   const k = Math.max((geo.sw * geo.z) / IMG_W, (geo.sh * geo.z) / IMG_H);
-  const need = IMG_W * k * geo.dpr;
+  const need = IMG_W * k * geo.dpr * Math.max(1, window.visualViewport?.scale || 1);   // zoom au pincement : rendu plus grand
   const w = SIZES.find((s) => s >= need) ?? SIZES[SIZES.length - 1];
   return `img/${w}/${encodeURIComponent(code)}.webp${IV}`;
 }
@@ -827,7 +828,7 @@ function updateFav() {
   if (b) {
     b.setAttribute("aria-pressed", String(fav));
     b.setAttribute("aria-label", (fav ? "Remove from favourites" : "Add to favourites") + (n ? ` (${plural(n, "favourite")})` : ""));
-    const l = $("favL"); if (l) l.textContent = fav ? "Favourite ✓" : "Favourite";
+    const l = $("favL"); if (l) l.textContent = fav ? "Saved" : "Favourite";
   }
   const tn = $("tFavN"); if (tn) tn.textContent = String(n);
   $("tFav")?.setAttribute("aria-label", `Favourites (${n})`);
@@ -1897,7 +1898,12 @@ function fireLongPress(el) {
 let hinted = (() => { try { return localStorage.getItem("atelier-hinted") === "1"; } catch { return false; } })();
 function setHintText() {
   const h = $("hint");
-  if (h) h.textContent = coarse.matches ? "Swipe the fan" : "Turn the fan · ← →";
+  if (!h) return;
+  // touches fléchées en filet (vectoriel), le libellé entre les deux ; au doigt, simples chevrons
+  const chev = (d) => `<svg viewBox="0 0 16 16"><path d="${d}"/></svg>`;
+  const L = chev("M9.5 4.5 6 8l3.5 3.5"), R = chev("M6.5 4.5 10 8l-3.5 3.5");
+  h.classList.toggle("touch", coarse.matches);
+  h.innerHTML = `<span class="hk hk-l">${L}</span><span class="ht">${coarse.matches ? "Swipe the fan" : "Turn the fan"}</span><span class="hk hk-r">${R}</span>`;
 }
 // L'indice se pose au-dessus de l'index ; s'il toucherait l'étiquette ou les actions (téléphone),
 // il devient une petite légende pleine posée sur l'éventail, près du bord bas
@@ -2054,7 +2060,7 @@ const cx = {
 const cxPanel = () => $("cmpPanel");
 const cxView = () => $("cxView");
 const cxColor = (i) => COLORS[i];
-const nativeMax = () => Math.floor((SIZES.at(-1) / (devicePixelRatio || 1)) * CROP.w);   // largeur « voiture » max sans agrandir le plus grand rendu
+const nativeMax = () => Math.floor((CX_SIZES.at(-1) / (devicePixelRatio || 1)) * CROP.w);   // largeur « voiture » max sans agrandir le plus grand rendu
 
 /* --- Couleur : CIE L*a*b* (D65) depuis la teinte de référence --- */
 function lab([r, g, b]) {
@@ -2080,7 +2086,7 @@ function marks(c) {
 const famOne = (k) => FAMILIES.find((f) => f[0] === k)?.[2] ?? "";
 
 /* --- Images : rendu + masque « voiture seule », course gagnée par la dernière demande --- */
-const cxSize = (wi, min = 2000) => SIZES.find((s) => s >= Math.max(min, wi * (devicePixelRatio || 1))) ?? SIZES[SIZES.length - 1];
+const cxSize = (wi, min = 2000) => CX_SIZES.find((s) => s >= Math.max(min, wi * (devicePixelRatio || 1))) ?? CX_SIZES[CX_SIZES.length - 1];
 function cxImg(el, c, size, masked) {
   const url = `img/${size}/${encodeURIComponent(c.code)}.webp${IV}`, mk = masked ? `img/${size}/_car.webp${IV}` : "";
   const want = url + "|" + mk;
@@ -2540,7 +2546,7 @@ function cxLoupeBuild() {
   L.size = phonePortrait.matches || phoneLand.matches ? 150 : 220;
   cxLoupeRects();
   const dpr = devicePixelRatio || 1;
-  L.lw = Math.max(cxImgW(cx.cw), Math.min(Math.floor(SIZES.at(-1) / dpr), Math.round(cxImgW(cx.cw) * 3.5)));   // ≈ ×3,5, jamais au-delà du rendu natif
+  L.lw = Math.max(cxImgW(cx.cw), Math.min(Math.floor(CX_SIZES.at(-1) / dpr), Math.round(cxImgW(cx.cw) * 3.5)));   // ≈ ×3,5, jamais au-delà du rendu natif
   L.lh = Math.round((L.lw * IMG_H) / IMG_W);
   const prog = $("cxProg");
   L.need = L.rects.length; L.done = 0;
@@ -2554,7 +2560,7 @@ function cxLoupeBuild() {
     el.querySelector(".cx-lw").style.background = masked ? "var(--lbg)" : (bgCache.get(c.code) ? rgbCss(bgCache.get(c.code)) : "var(--c)");
     cell.append(el);
     const img = el.querySelector("img");
-    cxImg(img, c, SIZES.at(-1), masked).then(() => {
+    cxImg(img, c, CX_SIZES.at(-1), masked).then(() => {
       if (gen !== cx.gen) return;
       L.done++;
       cxProgress();
@@ -3037,7 +3043,7 @@ function closeMenu(restoreFocus = true) {
 const FORMATS = { story: [1080, 1920, 1.6], square: [2000, 2000, 1.3], wide: [2560, 1440, 1.4] };
 const loadImg = (src) => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
 const DISPLAY_STACK = '"Gotham", "Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif';
-const MONO_STACK = '"Fragment Mono", "Fragment Mono Fallback", ui-monospace, Menlo, monospace';
+const MONO_STACK = '"Gotham", "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif';
 const TITLE_FONT = (px, w = 400) => `${w} ${px}px ${DISPLAY_STACK}`;
 let exporting = false;
 function setMenuDisabled(on) { $("menu")?.querySelectorAll("button").forEach((b) => (b.disabled = on)); }
@@ -3064,7 +3070,7 @@ async function exportImage(fmt, c = COLORS[idx]) {
     const k = Math.max(frac * W / (CAR[2] - CAR[0]), W / bg.width, H / bg.height);
     const w = bg.width * k, h = bg.height * k;
     const ccx = (CAR[0] + CAR[2]) / 2 * k, ccy = (CAR[1] + CAR[3]) / 2 * k;
-    const cyT = { story: 0.55, square: 0.53, wide: 0.56 }[fmt] || 0.55;
+    const cyT = { story: 0.55, square: 0.62, wide: 0.56 }[fmt] || 0.55;   // carré : voiture plus basse (le bas est libre)
     const x = Math.round(Math.min(0, Math.max(W - w, W / 2 - ccx))), y = Math.round(Math.min(0, Math.max(H - h, H * cyT - ccy)));
     const out = Object.assign(document.createElement("canvas"), { width: W, height: H });
     const o = out.getContext("2d");
@@ -3085,11 +3091,10 @@ async function exportImage(fmt, c = COLORS[idx]) {
     const [r8, g8, b8] = [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     const light = 0.2126 * r8 + 0.7152 * g8 + 0.0722 * b8 > 0.36;
     const INK = light ? "#141414" : "#f4f2ee", INK2 = light ? "rgba(20,20,20,.62)" : "rgba(244,242,238,.62)";
-    const LINE = light ? "rgba(20,20,20,.22)" : "rgba(244,242,238,.24)";
     // voile très léger en haut et en bas pour asseoir le texte (pas de flou)
     const veil = (y0, y1, a0, a1) => { const gr = o.createLinearGradient(0, y0, 0, y1); const k0 = light ? "255,255,255" : "8,8,9";
       gr.addColorStop(0, `rgba(${k0},${a0})`); gr.addColorStop(1, `rgba(${k0},${a1})`); o.fillStyle = gr; o.fillRect(0, y0, W, y1 - y0); };
-    veil(0, H * 0.34, 0.28, 0); veil(H * 0.7, H, 0, 0.42);
+    veil(0, H * 0.34, 0.28, 0);
     o.textAlign = "left"; o.textBaseline = "alphabetic";
     const LS = (px) => { if ("letterSpacing" in o) o.letterSpacing = `${px}px`; };
     // logo + numéro
@@ -3104,35 +3109,19 @@ async function exportImage(fmt, c = COLORS[idx]) {
     o.textAlign = "left"; o.textBaseline = "alphabetic";
     // nom héros, très grand
     const [h1, h2] = (isPantone(c) ? splitName(c.name) : [c.name, ""]).map((t) => (t || "").toUpperCase());
-    let hs = Math.round(m * (H > W ? 0.25 : 0.17));
+    // le plus grand possible entre la barre du haut et le toit, centré en largeur et dans cette bande
     const heroW = (z) => { o.font = TITLE_FONT(z, 300); LS(-Math.round(z * 0.02)); let w1 = o.measureText(h1 + (h2 ? " " : "")).width;
       if (h2) { o.font = TITLE_FONT(z, 200); w1 += o.measureText(h2).width; } return w1; };
-    while (hs > 40 && heroW(hs) > W - pad * 2) hs -= 4;
-    const hy = pad + ls + Math.round(m * 0.06) + Math.round(hs * 0.74);
+    const bandT = pad + ls + Math.round(m * 0.05), carTop = y + (CAR[1] + 80 * sc) * k, bandB = carTop - Math.round(m * 0.05);
+    let hs = Math.round(m * 0.6);
+    while (hs > 40 && (heroW(hs) > W - pad * 2 || hs * 0.74 > (bandB - bandT) * 0.82)) hs -= 2;
+    const capH = Math.round(hs * 0.72);                        // hauteur des capitales / chiffres (Gotham)
+    const hy = Math.round(bandT + (bandB - bandT + capH) / 2);
+    const hx0 = Math.round((W - heroW(hs)) / 2);
     o.fillStyle = INK; o.font = TITLE_FONT(hs, 300); LS(-Math.round(hs * 0.02));
-    o.fillText(h1, pad, hy);
-    if (h2) { const hx = pad + o.measureText(h1 + " ").width; o.font = TITLE_FONT(hs, 200); o.fillText(h2, hx, hy); }
-    // bas : filet + fiche (famille, finition, jantes, étriers) + perle de laque
-    const specs = [["Family", famLabel(c.family)], ["Finish", metal(c) ? "Metallic" : "Solid"],
-      ["Wheels", RIMS.find((r) => r.id === rim)?.name || ""], ["Calipers", CALS.find((x) => x.id === cal)?.name || ""]];
-    const cols = W / H < 1.2 ? 2 : 4, rows = Math.ceil(specs.length / cols);
-    const vs = Math.round(m * 0.03), lh = Math.round(vs * 2.6), br = Math.round(m * (H > W ? 0.06 : 0.045));
-    const top = H - pad - rows * lh;
-    o.fillStyle = LINE; o.fillRect(pad, top - Math.round(m * 0.03), W - pad * 2, Math.max(1, Math.round(m / 1080)));
-    const cw = (W - pad * 2 - br * 2 - Math.round(m * 0.04)) / cols;
-    specs.forEach(([k, v], i) => {
-      const cx = pad + (i % cols) * cw, cy = top + Math.floor(i / cols) * lh;
-      o.font = `400 ${ms}px ${MONO_STACK}`; LS(Math.round(ms * 0.14)); o.fillStyle = INK2; o.textBaseline = "top";
-      o.fillText(k.toUpperCase(), cx, cy);
-      o.font = TITLE_FONT(vs, 400); LS(-Math.round(vs * 0.02)); o.fillStyle = INK;
-      o.fillText(v.toUpperCase(), cx, cy + Math.round(ms * 1.7));
-    });
-    o.textBaseline = "alphabetic"; LS(0);
-    const bx = W - pad - br, by = top + Math.round((rows * lh - lh * 0.35) / 2);
-    const bead = o.createRadialGradient(bx - br * 0.35, by - br * 0.45, 0, bx, by, br);
-    bead.addColorStop(0, "rgba(255,255,255,.7)"); bead.addColorStop(0.22, c.hex); bead.addColorStop(1, c.hex);
-    o.fillStyle = bead; o.beginPath(); o.arc(bx, by, br, 0, Math.PI * 2); o.fill();
-    o.strokeStyle = LINE; o.lineWidth = Math.max(1, Math.round(m / 1080)); o.stroke();
+    o.fillText(h1, hx0, hy);
+    if (h2) { const hx = hx0 + o.measureText(h1 + " ").width; o.font = TITLE_FONT(hs, 200); o.fillText(h2, hx, hy); }
+    LS(0);   // bas de l'image : rien (la voiture et le studio seuls)
 
     const blob = await new Promise((r) => out.toBlob(r, "image/png"));
     if (!blob) throw new Error("toBlob");
@@ -3297,6 +3286,12 @@ function wire() {
   let rt;
   const onResize = () => { clearTimeout(rt); rt = setTimeout(refit, 120); };
   addEventListener("resize", onResize);
+  // zoom au pincement (trackpad / tactile) : ni resize ni changement de dpr, seule l'échelle du visualViewport change
+  let vvs = window.visualViewport?.scale || 1;
+  window.visualViewport?.addEventListener("resize", () => {
+    const sc = window.visualViewport.scale || 1;
+    if (Math.abs(sc - vvs) > 0.05) { vvs = sc; onResize(); }
+  });
   const watchDpr = () => {
     const mq = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
     mq.addEventListener?.("change", () => { onResize(); watchDpr(); }, { once: true });
@@ -3423,6 +3418,21 @@ boot();
 /* ---------- Jantes : un calque transparent par finition, posé sur le rendu (même géométrie, au pixel près) ----------
    Les jantes ne dépendent pas de la teinte : img/{taille}/_rim-{finition}.webp, superposé à #shotCur / #shotNext
    et recopiant leurs translate / opacity / visibility (le volet et le fondu restent intacts). */
+/* Fiche options : nom + rang (« 03 / 07 ») à droite de la rangée ; petit geste à la sélection */
+const pad2 = (n) => String(n).padStart(2, "0");
+function showOpt(k, list, id) {
+  const i = list.findIndex((x) => x.id === id);
+  const nm = $(`${k}Name`), ix = $(`${k}Ix`);
+  if (nm) nm.textContent = list[i].name;
+  if (ix) ix.textContent = `${pad2(i + 1)} / ${pad2(list.length)}`;
+}
+function optPulse(k, id) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const el = $(`${k}Radios`)?.querySelector(`[data-${k}="${id}"] > *`);
+  if (!el?.animate) return;
+  if (k === "rim") el.animate([{ rotate: "-144deg" }, { rotate: "0deg" }], { duration: 900, easing: "cubic-bezier(.16,1,.3,1)" });
+  else el.animate([{ translate: "0 -6px" }, { translate: "0 0" }], { duration: 520, easing: "cubic-bezier(.34,1.56,.64,1)" });
+}
 const RIMS = [
   { id: "argent", name: "Silver", sw: "#c4c7cc" },
   { id: "graphite", name: "Graphite", sw: "#4b5057" },
@@ -3455,7 +3465,7 @@ function setRim(id, { announce = true } = {}) {
   if (!RIMS.some((r) => r.id === id)) return;
   rim = id;
   try { localStorage.setItem("atelier-rim", id); } catch {}
-  syncRimUi();
+  syncRimUi(); optPulse("rim", id);
   rimFor(shotCur, $("rimCur")); rimFor(shotNext, $("rimNext"));
   if (announce) toast(`${RIMS.find((r) => r.id === id).name} wheels`);
 }
@@ -3468,7 +3478,7 @@ function syncRimUi() {
     const on = b.dataset.rim === rim;
     b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1;
   });
-  const nm = $("rimName"); if (nm) nm.textContent = r.name;
+  showOpt("rim", RIMS, rim);
 }
 const rimOpen = () => !!$("rimMenu")?.classList.contains("open");
 function closeRimMenu(restoreFocus = true) {
@@ -3485,7 +3495,7 @@ function wireRims() {
     + CALS.map((c) => `<button type="button" role="menuitemradio" data-cal="${c.id}" aria-checked="false"><i class="rim-sw" style="--rim:${c.sw}"></i>${c.name} calipers</button>`).join("");
   const radios = $("rimRadios");
   if (radios) {
-    radios.innerHTML = RIMS.map((r) => `<button type="button" role="radio" data-rim="${r.id}" aria-checked="false" aria-label="${r.name}" title="${r.name}"><i class="rim-sw" style="--rim:${r.sw}"></i></button>`).join("");
+    radios.innerHTML = RIMS.map((r) => `<button type="button" role="radio" data-rim="${r.id}" aria-checked="false" aria-label="${r.name}" title="${r.name}"><img class="rim-ph" src="img/rimsw/${r.id}.webp?v=1" alt="" width="30" height="30" decoding="async" draggable="false"></button>`).join("");
     radios.addEventListener("click", (e) => { const b = e.target.closest("[data-rim]"); if (b && b.dataset.rim !== rim) setRim(b.dataset.rim, { announce: false }); });
     radios.addEventListener("keydown", (e) => {          // flèches : finition suivante (sans faire tourner l'éventail)
       const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -3497,7 +3507,7 @@ function wireRims() {
       radios.querySelector(`[data-rim="${RIMS[i].id}"]`)?.focus({ preventScroll: true });
     });
     // survol : le nom de la finition s'affiche en aperçu
-    radios.addEventListener("pointerover", (e) => { const b = e.target.closest("[data-rim]"); if (b && $("rimName")) $("rimName").textContent = RIMS.find((r) => r.id === b.dataset.rim).name; });
+    radios.addEventListener("pointerover", (e) => { const b = e.target.closest("[data-rim]"); if (b) showOpt("rim", RIMS, b.dataset.rim); });
     radios.addEventListener("pointerleave", () => syncRimUi());
   }
   syncRimUi();
@@ -3565,7 +3575,7 @@ function setCal(id, { announce = true } = {}) {
   if (!CALS.some((c) => c.id === id)) return;
   cal = id;
   try { localStorage.setItem("atelier-cal", id); } catch {}
-  syncCalUi();
+  syncCalUi(); optPulse("cal", id);
   calFor(shotCur, $("calCur")); calFor(shotNext, $("calNext"));
   if (announce) toast(`${CALS.find((c) => c.id === id).name} calipers`);
 }
@@ -3576,12 +3586,12 @@ function syncCalUi() {
     const on = b.dataset.cal === cal;
     b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1;
   });
-  const nm = $("calName"); if (nm) nm.textContent = c.name;
+  showOpt("cal", CALS, cal);
 }
 function wireCals() {
   const radios = $("calRadios");
   if (radios) {
-    radios.innerHTML = CALS.map((c) => `<button type="button" role="radio" data-cal="${c.id}" aria-checked="false" aria-label="${c.name}" title="${c.name}"><i class="rim-sw" style="--rim:${c.sw}"></i></button>`).join("");
+    radios.innerHTML = CALS.map((c) => `<button type="button" role="radio" data-cal="${c.id}" aria-checked="false" aria-label="${c.name}" title="${c.name}"><i class="cal-sw" style="--rim:${c.sw}"></i></button>`).join("");
     radios.addEventListener("click", (e) => { const b = e.target.closest("[data-cal]"); if (b && b.dataset.cal !== cal) setCal(b.dataset.cal, { announce: false }); });
     radios.addEventListener("keydown", (e) => {
       const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -3592,7 +3602,7 @@ function wireCals() {
       setCal(CALS[i].id, { announce: false });
       radios.querySelector(`[data-cal="${CALS[i].id}"]`)?.focus({ preventScroll: true });
     });
-    radios.addEventListener("pointerover", (e) => { const b = e.target.closest("[data-cal]"); if (b && $("calName")) $("calName").textContent = CALS.find((c) => c.id === b.dataset.cal).name; });
+    radios.addEventListener("pointerover", (e) => { const b = e.target.closest("[data-cal]"); if (b) showOpt("cal", CALS, b.dataset.cal); });
     radios.addEventListener("pointerleave", () => syncCalUi());
   }
   syncCalUi();
