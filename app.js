@@ -1181,6 +1181,7 @@ function measureFan() {
   fan.cardSized = false;                                  // mesurée au premier affichage (polices chargées)
   placeHint(spec, ctrls);
   fan.wa = null; fan.gv = null;
+  cullFan(true);
 }
 
 // Angle visuel d'une lame : sa place + l'ouverture autour de la lame choisie
@@ -1199,12 +1200,28 @@ function nearest(a) {
   return best;
 }
 
+// Lames hors champ retirées du rendu : la couche qui tourne ne porte plus ~230° d'arc mais la partie visible
+// (+ marge pour un élan). Sur téléphone c'est l'essentiel du coût de rastérisation pendant la rotation.
+function cullFan(force = false) {
+  const B = fan.blades;
+  if (!fan.R || !B?.length) return;
+  const k = fan.k ?? nearest(fan.angle ?? 0);
+  if (!force && fan.cull && Math.abs(k - fan.cull.c) < 8) return;
+  const vis = Math.asin(Math.min(1, fan.W / 2 / fan.R)) * DEG;
+  const n = Math.ceil(vis / FAN.pitch) + 18;
+  const lo = Math.max(0, k - n), hi = Math.min(B.length - 1, k + n), pv = fan.cull;
+  for (let i = 0; i < B.length; i++) {
+    const on = i >= lo && i <= hi;
+    if (force || !pv || on !== (i >= pv.lo && i <= pv.hi)) B[i].classList.toggle("cull", !on);
+  }
+  fan.cull = { c: k, lo, hi };
+}
 // Une image : le transform du conteneur, la lame sous l'index, les étiquettes de famille (px entiers)
 function setAngle(a) {
   fan.angle = a;
   if (a !== fan.wa) { fan.wa = a; fanRot.style.transform = `rotate(${a.toFixed(4)}deg)`; }
   const k = nearest(a);
-  if (k !== fan.k) onCentred(k);
+  if (k !== fan.k) { onCentred(k); cullFan(); }
   placeLabels();
   glossSpan();
 }
@@ -1241,7 +1258,8 @@ function onCentred(k) {
   if (fan.ptr?.on && fan.ptr.type === "touch" && coarse.matches && !reduced.matches && now - fan.buzz >= 40 &&
     navigator.userActivation?.hasBeenActive) { fan.buzz = now; navigator.vibrate?.(3); }
   clearTimeout(fan.prefetchT);
-  fan.prefetchT = setTimeout(() => { if (fan.k === k) load(imgUrl(COLORS[k].code)); }, 80);
+  // rendu complet de la lame arrêtée : sur téléphone on attend un vrai arrêt (décodage lourd pendant le geste)
+  fan.prefetchT = setTimeout(() => { if (fan.k === k) load(imgUrl(COLORS[k].code)); }, coarse.matches ? 240 : 80);
 }
 
 function placeLabels() {
