@@ -1451,8 +1451,7 @@ function showTip(b) {
   const i = +b.dataset.i;
   if (i === fan.s) return;                            // la fiche la montre déjà
   fan.hov = b;
-  b.classList.add("hov");
-  showCard(i, "hover");
+  b.classList.add("hov");               // survol : la lame se soulève, sans carte d'aperçu (retirée à la demande)
 }
 function hideTip() {
   if (fan.hov) { fan.hov.classList.remove("hov"); fan.hov = null; }
