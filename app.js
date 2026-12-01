@@ -75,11 +75,13 @@ const squash = (s) => norm(String(s)).replace(/[^a-z0-9]/g, "");
 // Le code n'est montré que s'il apporte quelque chose : « 7401 » dans « 7401 C » est redondant, « 10442-G » non
 const codeRedundant = (c) => { const h = heroName(c.name), k = squash(c.code); return !!k && (squash(h).startsWith(k) || h.split(/\s+/).some((w) => squash(w) === k)); };
 // Mention secondaire (police mono) : « PANTONE », « PANTONE · 10442-G », ou le code (ancien format)
-const tagOf = (c) => isPantone(c) ? (codeRedundant(c) ? "PANTONE" : `PANTONE · ${c.code}`) : c.code;
+const tagOf = (c) => isPantone(c) ? (codeRedundant(c) ? "" : c.code) : c.code;
 // Nom complet pour les lecteurs d'écran, le titre de page, le partage : sans répéter le code s'il est dans le nom
-const spoken = (c) => codeRedundant(c) ? c.name : `${c.name}, ${c.code}`;
+const spoken = (c) => codeRedundant(c) ? dn(c) : `${dn(c)}, ${c.code}`;
 // Ce que « copier » met dans le presse-papiers : la référence complète (Pantone) ou le code
-const refOf = (c) => isPantone(c) ? (codeRedundant(c) ? c.name : `${c.name} (${c.code})`) : c.code;
+const refOf = (c) => isPantone(c) ? (codeRedundant(c) ? dn(c) : `${dn(c)} (${c.code})`) : c.code;
+// Nom affiché partout (sans « PANTONE ») : « 663 R », « 10441 R gloss clearcoat »
+const dn = (c) => splitName(c.name).filter(Boolean).join(" ");
 // Codes dans les URL et les identifiants : espaces → tirets ; recherche insensible à la casse
 const slug = (code) => String(code).trim().replace(/\s+/g, "-");
 const ckey = (code) => slug(code).toUpperCase();
@@ -856,7 +858,7 @@ function applyMeta() {
   root.style.setProperty("--title", titleColor(c.hex, bandCache.get(c.code)));
   applyBg();
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", c.hex);
-  document.title = `${isPantone(c) && !codeRedundant(c) ? `${c.name} · ${c.code}` : c.name} — SC 410`;
+  document.title = `${isPantone(c) && !codeRedundant(c) ? `${dn(c)} · ${c.code}` : dn(c)} — SC 410`;
   if (!isOpen("cmpPanel")) writeHash("#" + slug(c.code));
   updateFav();
   if (!userScrolling) previewSpec(null);
@@ -1858,7 +1860,7 @@ function openLpMenu(el) {
   lpFor = i;
   const fav = favs.has(c.code);
   lpMenu.innerHTML =
-    `<div class="lp-head"><i class="lq" style="--c:${c.hex};--metal:${metal(c)}"></i><span>${esc(c.name)}</span></div>` +
+    `<div class="lp-head"><i class="lq" style="--c:${c.hex};--metal:${metal(c)}"></i><span>${esc(dn(c))}</span></div>` +
     `<button type="button" role="menuitem" data-a="fav">${HEART}<span>${fav ? "Remove from favourites" : "Add to favourites"}</span></button>` +
     (COMPARE ? `<button type="button" role="menuitem" data-a="cmp"${i === idx ? " disabled" : ""}>${ICON_CMP}<span>Compare with the current colour</span></button>` : "") +
     `<button type="button" role="menuitem" data-a="copy">${ICON_COPY}<span>${isPantone(c) ? "Copy reference" : `Copy code ${esc(c.code)}`}</span></button>`;
@@ -2174,7 +2176,7 @@ function cxSay(msg) { const l = $("cxLive"); if (l) { l.textContent = ""; l.text
 function cxAdd(i) {
   if (cx.list.length >= CX_MAX || cx.list.includes(i)) return false;
   cx.list.push(i);
-  cxChanged(`${COLORS[i].name} ajoutée aux finalistes`);
+  cxChanged(`${dn(COLORS[i])} ajoutée aux finalistes`);
   return true;
 }
 function cxRemove(i) {
@@ -2182,14 +2184,14 @@ function cxRemove(i) {
   const k = cx.list.indexOf(i);
   if (k < 0) return false;
   cx.list.splice(k, 1);
-  cxChanged(`${COLORS[i].name} retirée`);
+  cxChanged(`${dn(COLORS[i])} retirée`);
   return true;
 }
 function cxMove(i, d) {
   const k = cx.list.indexOf(i), j = k + d;
   if (k < 0 || j < 0 || j >= cx.list.length) return false;
   [cx.list[k], cx.list[j]] = [cx.list[j], cx.list[k]];
-  cxChanged(`${COLORS[i].name} en position ${j + 1} sur ${cx.list.length}`);
+  cxChanged(`${dn(COLORS[i])} en position ${j + 1} sur ${cx.list.length}`);
   return true;
 }
 // Liste modifiée : la paire du rideau reste valide, le duel repart de zéro
@@ -2239,7 +2241,7 @@ function cxStrip() {
       `aria-label="${esc(spoken(c))}, finaliste ${k + 1} sur ${n}${out.has(i) ? ", écartée" : ""}. Alt et flèches pour déplacer.">` +
       `<span class="cx-n mono">${String(k + 1).padStart(2, "0")}</span><i class="bead"></i>` +
       `<span class="cx-fin-t"><b>${esc(heroName(c.name))}</b><span class="mono">${esc(tagOf(c))}</span></span></button>` +
-      `<button class="cx-x" type="button" data-x="${i}" aria-label="Retirer ${esc(c.name)}"${n <= CX_MIN ? " disabled" : ""}>${ICON_X}</button></li>`;
+      `<button class="cx-x" type="button" data-x="${i}" aria-label="Retirer ${esc(dn(c))}"${n <= CX_MIN ? " disabled" : ""}>${ICON_X}</button></li>`;
   }).join("") +
     (n < CX_MAX ? `<li class="cx-addw"><button class="cx-add" id="cxAdd" type="button" aria-haspopup="dialog" aria-expanded="${cx.pop.open}" aria-controls="cxPop">` +
       `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span><span class="mono">${n}/${CX_MAX}</span></button></li>` : "");
@@ -2277,7 +2279,7 @@ function cxCells(v) {
   const duel = cx.mode === "duel" ? cx.duel : null;
   const shown = duel ? [duel.left, duel.right] : cx.list;
   const best = cxBest(shown);
-  const pick = (i, side) => ` role="button" tabindex="0" data-side="${side}" aria-label="Garder ${esc(COLORS[i].name)}"`;
+  const pick = (i, side) => ` role="button" tabindex="0" data-side="${side}" aria-label="Garder ${esc(dn(COLORS[i]))}"`;
   v.innerHTML = (duel ? `<div class="cx-duel-h"><span class="mono">Duel ${duel.k} / ${duel.total}</span>` +
       `<p>Choisissez<span>, on élimine</span></p><span class="mono cx-hint">${coarse.matches ? "Touchez ou balayez" : "Cliquez ou ← →"}</span></div>` : "") +
     `<div class="cx-grid${duel ? " duel" : ""}" style="--n:${shown.length}">` +
@@ -2287,7 +2289,7 @@ function cxCells(v) {
 
 function cxRideau(v) {
   const [a, b] = cx.pair.map(cxColor);
-  const lab = (c, s) => `<div class="cx-rlab ${s}"><span class="mono">${s.toUpperCase()} · ${esc(tagOf(c))}</span><b>${nameHTML(c.name)}</b></div>`;
+  const lab = (c, s) => `<div class="cx-rlab ${s}"><span class="mono">${s.toUpperCase()}${tagOf(c) ? ` · ${esc(tagOf(c))}` : ""}</span><b>${nameHTML(c.name)}</b></div>`;
   const side = (c, s) => `<div class="cx-rs ${s}" style="--c:${c.hex}"><div class="cx-car"><div class="cx-crop"><span class="cx-shadow"></span>` +
     `<img alt="" decoding="async" draggable="false" style="visibility:hidden"></div><span class="cx-flat mono">${esc(NOIMG_MSG)}</span></div></div>`;
   const chips = cx.list.length > 2 ? `<div class="cx-pair" role="group" aria-label="Teintes du rideau">` + cx.list.map((i) => {
@@ -2295,18 +2297,18 @@ function cxRideau(v) {
     return `<button type="button" class="cx-pc" data-p="${i}" aria-pressed="${on}" style="--c:${c.hex};--metal:${metal(c)}"><i class="bead"></i>${esc(heroName(c.name))}</button>`;
   }).join("") + `</div>` : "";
   v.innerHTML = `<div class="cx-rideau" id="cxRideau">${side(a, "a")}${side(b, "b")}` +
-    `<div class="cx-handle" id="cxHandle" role="slider" tabindex="0" aria-label="Rideau entre ${esc(a.name)} et ${esc(b.name)}" ` +
+    `<div class="cx-handle" id="cxHandle" role="slider" tabindex="0" aria-label="Rideau entre ${esc(dn(a))} et ${esc(dn(b))}" ` +
     `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(cx.split)}" style="--a:${a.hex};--b:${b.hex}"><span class="cx-knob"></span></div>` +
     lab(a, "a") + lab(b, "b") + chips + `</div>`;
 }
 
 function cxVerdict(v) {
   const d = cx.duel, c = COLORS[d.winner];
-  const out = d.out.map((i) => esc(heroName(COLORS[i].name)));
+  const out = d.out.map((i) => esc(heroName(dn(COLORS[i]))));
   v.innerHTML = `<div class="cx-verdict" style="--c:${c.hex};--metal:${metal(c)}">` +
     `<div class="cx-car big"><div class="cx-crop"><span class="cx-shadow"></span><img alt="Voiture en ${esc(spoken(c))}" decoding="async" draggable="false" style="visibility:hidden"></div>` +
     `<span class="cx-flat mono">${esc(NOIMG_MSG)}</span></div>` +
-    `<div class="cx-vtxt"><p class="mono">Votre teinte · ${esc(tagOf(c))}</p>` +
+    `<div class="cx-vtxt"><p class="mono">Votre teinte${tagOf(c) ? ` · ${esc(tagOf(c))}` : ""}</p>` +
     `<h3 id="cxWin">${nameHTML(c.name)}</h3>` +
     `<p class="cx-vsub">${esc(famOne(c.family))} · ${finishOf(c)}${out.length ? `<span> — devant ${out.join(", ")}</span>` : ""}</p>` +
     `<div class="cx-vbtns"><button class="btn cx-pri" id="cxShow" type="button">L'afficher dans le showroom</button>` +
@@ -2441,7 +2443,7 @@ function cxSplit(pct) {
   if (h) {
     h.setAttribute("aria-valuenow", String(Math.round(cx.split)));
     const [a, b] = cx.pair.map(cxColor);
-    h.setAttribute("aria-valuetext", `${Math.round(cx.split)} % ${a.name}, ${100 - Math.round(cx.split)} % ${b.name}`);
+    h.setAttribute("aria-valuetext", `${Math.round(cx.split)} % ${dn(a)}, ${100 - Math.round(cx.split)} % ${dn(b)}`);
   }
 }
 function cxSplitTo(pct) {
@@ -2489,7 +2491,7 @@ async function cxPick(side) {
   if (d.next >= cx.list.length) {
     d.winner = win; d.busy = false;
     cxRender();
-    cxSay(`Votre teinte : ${COLORS[win].name}`);
+    cxSay(`Votre teinte : ${dn(COLORS[win])}`);
     $("cxShow")?.focus({ preventScroll: true });
     return;
   }
@@ -2500,17 +2502,17 @@ async function cxPick(side) {
   const head = cxView().querySelector(".cx-duel-h .mono");
   if (head) head.textContent = `Duel ${d.k} / ${d.total}`;
   const nEl = document.createElement("div");
-  nEl.innerHTML = cellHTML(d.right, 1, best, ` role="button" tabindex="0" data-side="right" aria-label="Garder ${esc(COLORS[d.right].name)}"`);
+  nEl.innerHTML = cellHTML(d.right, 1, best, ` role="button" tabindex="0" data-side="right" aria-label="Garder ${esc(dn(COLORS[d.right]))}"`);
   const fresh = nEl.firstElementChild;
   const wNew = document.createElement("div");
-  wNew.innerHTML = cellHTML(d.left, 0, best, ` role="button" tabindex="0" data-side="left" aria-label="Garder ${esc(COLORS[d.left].name)}"`);
+  wNew.innerHTML = cellHTML(d.left, 0, best, ` role="button" tabindex="0" data-side="left" aria-label="Garder ${esc(dn(COLORS[d.left]))}"`);
   const wCell = wNew.firstElementChild;
   grid.replaceChildren(wCell, fresh);
   cxFillCell(wCell); cxFillCell(fresh);
   cxLayout();
   cxStrip();
   if (cx.loupe.toggled) cxLoupeUpdate();
-  cxSay(`Duel ${d.k} sur ${d.total} : ${COLORS[d.left].name} contre ${COLORS[d.right].name}`);
+  cxSay(`Duel ${d.k} sur ${d.total} : ${dn(COLORS[d.left])} contre ${dn(COLORS[d.right])}`);
   const last = wCell.getBoundingClientRect();
   const dx = first ? Math.round(first.left - last.left) : 0, dy = first ? Math.round(first.top - last.top) : 0;
   const focusWas = document.activeElement?.closest?.(".cx-cell");
@@ -2653,7 +2655,7 @@ function cxPopFill(q) {
   if (!list) return;
   const taken = new Set(cx.list);
   const opt = (c, pre) => `<div class="cx-opt" role="option" id="cxo-${pre}${cid(c)}" data-i="${c.i}" aria-disabled="${taken.has(c.i)}" aria-selected="false" style="--c:${c.hex};--metal:${metal(c)}">` +
-    `<i class="bead"></i><span>${esc(c.name)}</span><span class="mono">${taken.has(c.i) ? "déjà là" : esc(tagOf(c))}</span></div>`;
+    `<i class="bead"></i><span>${esc(dn(c))}</span><span class="mono">${taken.has(c.i) ? "déjà là" : esc(tagOf(c))}</span></div>`;
   let html = "";
   const fl = [...favs].map((code) => COLORS[codeIndex.get(ckey(code))]).filter((c) => c && (!m || m(c)));
   if (fl.length) html += `<div role="group" aria-labelledby="cxg-f"><p class="cx-gh mono" id="cxg-f">Vos favoris</p>${fl.map((c) => opt(c, "f-")).join("")}</div>`;
@@ -2878,7 +2880,7 @@ function wireStripDrag(strip) {
       if (commit && to !== from) {
         const i = +li.dataset.i;
         cx.list.splice(from, 1); cx.list.splice(to, 0, i);
-        cxChanged(`${COLORS[i].name} en position ${to + 1} sur ${cx.list.length}`);
+        cxChanged(`${dn(COLORS[i])} en position ${to + 1} sur ${cx.list.length}`);
         strip.querySelector(`.cx-fin-b[data-i="${i}"]`)?.focus({ preventScroll: true });
       }
     }
@@ -3172,7 +3174,7 @@ async function exportImage(fmt, c = COLORS[idx]) {
 async function share() {
   const c = COLORS[idx], url = location.href.split("#")[0] + "#" + slug(c.code);
   if (navigator.share) {
-    try { await navigator.share({ title: `${c.name} — SC 410`, text: `${refOf(c) === c.code ? `${c.name} (${c.code})` : refOf(c)} · SC 410 colour chart`, url }); return; }
+    try { await navigator.share({ title: `${dn(c)} — SC 410`, text: `${refOf(c) === c.code ? `${dn(c)} (${c.code})` : refOf(c)} · SC 410 colour chart`, url }); return; }
     catch (e) { if (e?.name === "AbortError") return; }
   }
   toast((await copyText(url)) ? "Link copied" : "Couldn’t copy");
@@ -3713,7 +3715,7 @@ async function openExportPreview(blob, name, c, fmt) {
     const act = b.dataset.xp;
     if (act === "close") return closeExportPreview();
     if (act === "share") {
-      try { await navigator.share({ files: [file], title: `${c.name} — SC 410` }); closeExportPreview(); }
+      try { await navigator.share({ files: [file], title: `${dn(c)} — SC 410` }); closeExportPreview(); }
       catch (err) { if (err?.name !== "AbortError") toast("Sharing failed"); }
       return;
     }

@@ -1256,3 +1256,74 @@ body, button, input, textarea, select, input::placeholder, textarea::placeholder
 /* cœur des favoris (barre du haut) : même hauteur optique que les capitales voisines (≈ 10 px) et centré sur elles
    (le tracé du cœur est bas dans sa boîte de 24 : remonté d'1 px) */
 #tFav svg { width: 16px; height: 16px; translate: 0 -1px; }
+
+/* ===== Nuancier « In a glimpse » : vignettes en cartes arrondies ===== */
+.nu-tile { padding: 6px 6px 0; border-radius: 16px; background: rgba(255,255,255,.03);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.07);
+  transition: background-color var(--d-micro) var(--e-out), box-shadow var(--d-micro) var(--e-out); }
+.nu-thumb { border-radius: 11px; box-shadow: none; }
+.nu-thumb img { border-radius: inherit; }
+/* légende sur une ligne : pastille ronde de la teinte, référence, « PANTONE » calé à droite */
+.nu-tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 44px; column-gap: 12px; }
+.nu-thumb { grid-column: 1 / -1; }
+.nu-name { margin: 0; padding-left: 8px; align-self: center; }
+.nu-name .lq { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 -2px 3px rgba(0,0,0,.25); }
+.nu-name b { font-size: 15px; }
+.nu-tile > .mono { margin: 0; padding: 0 10px 0 0; align-self: center; font-size: 11px; line-height: 16px; color: var(--faint, #7d7a73); }
+/* favori : pastille ronde */
+.nu-fav { top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .nu-tile:hover { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .nu-tile:hover .nu-thumb { translate: none; box-shadow: none; }
+}
+.nu-tile:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.nu-tile:focus-visible .nu-thumb { outline: none; }
+/* teinte affichée : filet clair sur toute la carte + pastille « current » */
+.nu-tile.is-cur { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--text); }
+.nu-tile.is-cur .nu-thumb { outline: none; }
+.nu-tile.is-cur .nu-thumb::after { left: 8px; bottom: 8px; height: 20px; padding: 0 8px; border-radius: 10px;
+  font: 500 11px/20px var(--f-ui); letter-spacing: 0; background: rgb(10 10 11 / .78); }
+@media (max-width: 640px) {
+  .nu-tile { padding: 4px 4px 0; border-radius: 14px; grid-template-rows: auto 40px; column-gap: 8px; }
+  .nu-thumb { border-radius: 10px; }
+  .nu-name { padding-left: 6px; gap: 6px; }
+  .nu-name .lq { width: 10px; height: 10px; }
+  .nu-name b { font-size: 14px; }
+  .nu-tile > .mono { display: none; }      /* deux colonnes étroites : la référence seule */
+}
+
+/* ===== Nuancier : barre d'outils arrondie (recherche, filtre, compteur, fermer) ===== */
+.nu-tools { gap: 12px 16px; }
+.nu-search { height: 48px; padding: 0 20px 0 16px; gap: 10px; border: 0; border-radius: 24px;
+  background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+  transition: background-color var(--d-micro) var(--e-out), box-shadow var(--d-micro) var(--e-out), color var(--d-micro) var(--e-out); }
+.nu-search:hover { background: rgba(255,255,255,.07); }
+.nu-search:focus-within { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
+.nu-search svg { width: 18px; height: 18px; flex: none; }
+.nu-search input { font-size: 17px; line-height: 24px; }
+.nu-seg { gap: 4px; padding: 4px; border: 0; border-radius: 24px; background: rgba(255,255,255,.05);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.nu-seg button { height: 40px; padding: 0 18px; border-radius: 20px; letter-spacing: -1px; }
+.nu-seg button + button { border-left: 0; }
+.nu-seg button:hover { background: rgba(255,255,255,.06); }
+.nu-seg button[aria-pressed="true"] { background: var(--text); color: var(--ink); }
+.nu-seg button .mono { min-width: 24px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 11px; letter-spacing: 0; opacity: 1;
+  background: rgba(255,255,255,.08); }
+.nu-seg button[aria-pressed="true"] .mono { background: rgba(10,10,11,.1); }
+.nu-seg button:focus-visible { outline-offset: 2px; outline-color: var(--text); }
+.nu-count { margin-left: auto; font-size: 11px; color: var(--muted); }
+.nu-share { margin-left: 0; height: 40px; padding: 0 16px; border-radius: 20px; text-decoration: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+#closeNu { border-radius: 50%; border-color: rgba(255,255,255,.16); }
+#closeNu:hover { border-color: rgba(255,255,255,.4); }
+@media (max-width: 640px) {
+  .nu-search { height: 44px; border-radius: 22px; padding: 0 16px 0 14px; }
+  .nu-search input { font-size: 16px; }
+  .nu-seg { border-radius: 22px; }
+  .nu-seg button { height: 36px; border-radius: 18px; }
+}
+
+/* Mention « PANTONE » retirée : une étiquette de code vide ne prend plus de place */
+.nu-tile > .mono:empty, .cx-fin-t .mono:empty, .cx-id .mono:empty { display: none; }
+.spec .code:empty, .fc-txt .mono:empty { display: none; }
