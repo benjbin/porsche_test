@@ -1436,6 +1436,7 @@ function preloadThumbs(i, r = 6) {
 }
 // mode : "hover" (lame survolée) ou "scrub" (lame sous l'index pendant un glisser / une molette)
 function showCard(i, mode) {
+  return;   // carte d'aperçu (photo + nom) retirée partout à la demande : ni au survol, ni pendant la rotation
   if (!fanCard || !started || anyPanel()) return;
   const c = COLORS[i];
   fan.cardMode = mode;
@@ -3059,6 +3060,24 @@ function closeMenu(restoreFocus = true) {
 
 const FORMATS = { story: [1080, 1920, 1.6], square: [2000, 2000, 1.3], wide: [2560, 1440, 1.4] };
 const loadImg = (src) => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
+// Logo RODIN pour l'export : SVG chargé une fois, recoloré en data: (la CSP du serveur bloque les blob:)
+let rodinSvg = null;
+const relLum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+async function rodinLogo(o, x, y, w, h) {
+  try {
+    rodinSvg ??= await fetch("img/rodin-logo.svg?v=1").then((r) => r.text());
+    const d = o.getImageData(x, y, w, h).data;
+    let L = 0, n = 0;
+    for (let i = 0; i < d.length; i += 16) { L += relLum([d[i], d[i + 1], d[i + 2]]); n++; }
+    L /= n;
+    const gold = [0x85, 0x71, 0x4d], cr = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const toward = L > 0.18 ? 0 : 255;                          // fond clair : or plus profond ; fond sombre : or plus clair
+    let c = gold;
+    for (let t = 0; t <= 0.9 && cr(relLum(c), L) < 3.5; t += 0.03) c = gold.map((v) => Math.round(v + (toward - v) * t));
+    const hex = "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+    return await loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(rodinSvg.replace(/#85714d/g, hex)));
+  } catch { return null; }
+}
 const DISPLAY_STACK = '"Gotham", "Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif';
 const MONO_STACK = '"Gotham", "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif';
 const TITLE_FONT = (px, w = 400) => `${w} ${px}px ${DISPLAY_STACK}`;
@@ -3114,31 +3133,30 @@ async function exportImage(fmt, c = COLORS[idx]) {
     veil(0, H * 0.34, 0.28, 0);
     o.textAlign = "left"; o.textBaseline = "alphabetic";
     const LS = (px) => { if ("letterSpacing" in o) o.letterSpacing = `${px}px`; };
-    // logo + numéro
-    const ls = Math.round(m * 0.026);
-    o.fillStyle = INK; o.textBaseline = "top"; LS(Math.round(ls * 0.16));
-    o.font = TITLE_FONT(ls, 600); o.fillText("SC ", pad, pad);
-    const lx = pad + Math.round(o.measureText("SC ").width);
-    o.font = TITLE_FONT(ls, 300); o.fillText("410", lx, pad);
-    const ms = Math.round(m * 0.018);
-    o.font = `400 ${ms}px ${MONO_STACK}`; LS(Math.round(ms * 0.12)); o.fillStyle = INK2; o.textAlign = "right";
-    o.fillText(`NO. ${fmt3(c.i)} / ${COLORS.length}`, W - pad, pad + Math.round((ls - ms) / 2));
-    o.textAlign = "left"; o.textBaseline = "alphabetic";
-    // nom héros, très grand
-    const [h1, h2] = (isPantone(c) ? splitName(c.name) : [c.name, ""]).map((t) => (t || "").toUpperCase());
-    // le plus grand possible entre la barre du haut et le toit, centré en largeur et dans cette bande
-    const heroW = (z) => { o.font = TITLE_FONT(z, 300); LS(-Math.round(z * 0.02)); let w1 = o.measureText(h1 + (h2 ? " " : "")).width;
-      if (h2) { o.font = TITLE_FONT(z, 200); w1 += o.measureText(h2).width; } return w1; };
-    const bandT = pad + ls + Math.round(m * 0.05), carTop = y + (CAR[1] + 80 * sc) * k, bandB = carTop - Math.round(m * 0.05);
+    // « SC 410 » en grand, centré entre le haut de l'image et le toit (le petit logo du coin et le nom de teinte sont retirés)
+    // logo RODIN (or), centré en haut — l'or est assombri ou éclairci juste assez pour un contraste ≥ 3,5:1
+    // avec le fond réellement mesuré sous le logo (même teinte d'or, seule la luminosité bouge)
+    const lgH = Math.round(m * 0.115), lgW = Math.round(lgH * 423.05 / 304.52), lgX = Math.round((W - lgW) / 2);
+    const lg = await rodinLogo(o, lgX, pad, lgW, lgH);
+    if (lg) o.drawImage(lg, lgX, pad, lgW, lgH);
+    const bandT = pad + (lg ? lgH + Math.round(m * 0.03) : 0), carTop = y + (CAR[1] + 80 * sc) * k, bandB = carTop - Math.round(m * 0.05);
+    const logoW = (z) => { LS(-1);   // interlettrage -1 px, comme partout sur le site
+      o.font = TITLE_FONT(z, 600); let w1 = o.measureText("SC ").width;
+      o.font = TITLE_FONT(z, 300); return w1 + o.measureText("410").width; };
     let hs = Math.round(m * 0.6);
-    while (hs > 40 && (heroW(hs) > W - pad * 2 || hs * 0.74 > (bandB - bandT) * 0.82)) hs -= 2;
+    while (hs > 40 && (logoW(hs) > W - pad * 2 || hs * 0.74 > (bandB - bandT) * 0.82)) hs -= 2;
     const capH = Math.round(hs * 0.72);                        // hauteur des capitales / chiffres (Gotham)
-    const hy = Math.round(bandT + (bandB - bandT + capH) / 2);
-    const hx0 = Math.round((W - heroW(hs)) / 2);
-    o.fillStyle = INK; o.font = TITLE_FONT(hs, 300); LS(-Math.round(hs * 0.02));
-    o.fillText(h1, hx0, hy);
-    if (h2) { const hx = hx0 + o.measureText(h1 + " ").width; o.font = TITLE_FONT(hs, 200); o.fillText(h2, hx, hy); }
-    LS(0);   // bas de l'image : rien (la voiture et le studio seuls)
+    const hy = Math.round(bandT + (bandB - bandT + capH) / 2), hx0 = Math.round((W - logoW(hs)) / 2);
+    o.fillStyle = INK; o.textBaseline = "alphabetic"; LS(-1);
+    o.font = TITLE_FONT(hs, 600); o.fillText("SC ", hx0, hy);
+    const hx1 = hx0 + Math.round(o.measureText("SC ").width);
+    o.font = TITLE_FONT(hs, 300); o.fillText("410", hx1, hy);
+    // phrase en bas, centrée (majuscules comme tout le site, Gotham, interlettrage -1 px)
+    const fs = Math.round(m * 0.03);
+    o.fillStyle = INK; o.textAlign = "center"; o.textBaseline = "alphabetic"; LS(-1);
+    o.font = TITLE_FONT(fs, 400); o.fillText("FOLLOW MY HEART", Math.round(W / 2), H - pad);
+    o.textAlign = "left";
+    LS(0);
 
     const blob = await new Promise((r) => out.toBlob(r, "image/png"));
     if (!blob) throw new Error("toBlob");
@@ -3660,6 +3678,12 @@ function xpKeys(e) {
 }
 // data: et non blob: — le serveur en ligne (Coolify) envoie une CSP « img-src 'self' data: https: » qui bloque les blob:
 const blobToDataURL = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+// Boutons « story » de l'aperçu 9:16 : logos Instagram et Facebook (tracés simples, couleur du texte)
+const STORY_BTNS =
+  '<button type="button" class="xp-btn xp-ico" data-xp="ig" aria-label="Share to your Instagram story" title="Instagram story">' +
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="dot" cx="17.2" cy="6.8" r="1.1"/></svg></button>' +
+  '<button type="button" class="xp-btn xp-ico" data-xp="fb" aria-label="Share to your Facebook story" title="Facebook story">' +
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><mask id="xpfb"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M13.4 22V10.6c0-1.6.9-2.5 2.5-2.5h1.2M10.4 13.7h5.6" stroke="#000" stroke-width="2.2" fill="none"/></mask><rect class="fill" width="24" height="24" mask="url(#xpfb)"/></svg></button>';
 async function openExportPreview(blob, name, c, fmt) {
   $("xprev")?.remove();
   xpLast = document.activeElement;
@@ -3676,7 +3700,7 @@ async function openExportPreview(blob, name, c, fmt) {
       <div class="xp-bar">
         <div class="xp-meta"><b>${lab}</b><small>${ratio}</small></div>
         <div class="xp-acts">
-          ${canShare ? '<button type="button" class="xp-btn" data-xp="share">Share</button>' : ""}
+          ${fmt === "story" ? STORY_BTNS : canShare ? '<button type="button" class="xp-btn" data-xp="share">Share</button>' : ""}
           <button type="button" class="xp-btn pri" data-xp="dl">Download</button>
         </div>
       </div>
@@ -3691,6 +3715,21 @@ async function openExportPreview(blob, name, c, fmt) {
     if (act === "share") {
       try { await navigator.share({ files: [file], title: `${c.name} — SC 410` }); closeExportPreview(); }
       catch (err) { if (err?.name !== "AbortError") toast("Sharing failed"); }
+      return;
+    }
+    if (act === "ig" || act === "fb") {
+      // Le web ne peut pas publier lui-même une story : sur téléphone, la feuille de partage du système s'ouvre
+      // avec l'image 9:16 → Instagram ou Facebook → « Story ». Ailleurs : l'image est enregistrée.
+      const app = act === "ig" ? "Instagram" : "Facebook";
+      if (canShare) {
+        try { await navigator.share({ files: [file] }); closeExportPreview(); }
+        catch (err) { if (err?.name !== "AbortError") toast("Sharing failed"); }
+        return;
+      }
+      const a = Object.assign(document.createElement("a"), { href: url, download: name });
+      document.body.append(a); a.click(); a.remove();
+      toast(`Image saved — post it to your ${app} story from your phone`, { duration: 5200 });
+      closeExportPreview();
       return;
     }
     if (act === "dl") {

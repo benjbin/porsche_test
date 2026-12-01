@@ -1242,3 +1242,17 @@ body, button, input, textarea, select, input::placeholder, textarea::placeholder
 .rm-n { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* lames hors champ (app.js cullFan) : hors rendu, la couche de l'éventail reste petite pendant la rotation */
 .blade.cull { display: none; }
+/* aperçu Story : boutons ronds Instagram / Facebook (partage natif du téléphone vers la story) */
+.xp-ico { width: 40px; padding: 0; display: grid; place-items: center; }
+.xp-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.xp-ico .dot, .xp-ico .fill { fill: currentColor; stroke: none; }
+@media (max-width: 640px) {
+  .xp-card { max-width: calc(100vw - 24px); }
+  .xp-bar { gap: 10px; }
+  .xp-meta small { display: none; }          /* « 9:16 » : la place va aux boutons Instagram / Facebook */
+  .xp-btn { padding: 0 14px; }
+  .xp-btn.xp-ico { padding: 0; }
+}
+/* cœur des favoris (barre du haut) : même hauteur optique que les capitales voisines (≈ 10 px) et centré sur elles
+   (le tracé du cœur est bas dans sa boîte de 24 : remonté d'1 px) */
+#tFav svg { width: 16px; height: 16px; translate: 0 -1px; }
