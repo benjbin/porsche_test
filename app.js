@@ -3627,8 +3627,7 @@ let xpLast = null;
 function closeExportPreview() {
   const el = $("xprev"); if (!el) return;
   el.classList.remove("open");
-  const url = el.dataset.url;
-  setTimeout(() => { el.remove(); if (url) URL.revokeObjectURL(url); }, 220);
+  setTimeout(() => el.remove(), 220);
   document.removeEventListener("keydown", xpKeys, true);
   xpLast?.focus?.({ preventScroll: true });
 }
@@ -3642,16 +3641,18 @@ function xpKeys(e) {
   }
   e.stopPropagation();
 }
-function openExportPreview(blob, name, c, fmt) {
+// data: et non blob: — le serveur en ligne (Coolify) envoie une CSP « img-src 'self' data: https: » qui bloque les blob:
+const blobToDataURL = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+async function openExportPreview(blob, name, c, fmt) {
   $("xprev")?.remove();
   xpLast = document.activeElement;
-  const url = URL.createObjectURL(blob);
+  const url = await blobToDataURL(blob);
   let file = null;
   try { file = new File([blob], name, { type: "image/png" }); } catch {}
   const canShare = !!(file && navigator.canShare?.({ files: [file] }));
   const [lab, ratio] = FMT_LABEL[fmt] || ["Image", ""];
   const el = document.createElement("div");
-  el.id = "xprev"; el.className = "xprev"; el.dataset.url = url;
+  el.id = "xprev"; el.className = "xprev";
   el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", `Preview: ${lab}`);
   el.innerHTML = `<div class="xp-card xp-${fmt}">
       <div class="xp-img"><img alt="${lab} preview" src="${url}"></div>
