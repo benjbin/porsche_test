@@ -17,7 +17,7 @@ const P_CAP = 0.686, P_ASC = 0.878, P_DSC = 0.21;   // Archivo : capitale, ascen
 const titleBottom = (top, ih, size, lh) => top + ih * ROOF + (1 - T_CLEAR) * P_CAP * size + lh / 2 - ((P_ASC - P_DSC) / 2) * size;
 const SIZES = [1200, 2000, 3500, 7000];   // 7000 : toile ×2, détail réel de la source HD (voiture nette au zoom)
 const CX_SIZES = [1200, 2000, 3500];       // comparateur / décors : masques _car jusqu’à 3500
-const IV = "?v=p10";                  // version des rendus : change à chaque régénération (cache navigateur)
+const IV = "?v=p11";                  // version des rendus : change à chaque régénération (cache navigateur)
 const NEXT_WAIT = 4000;                // attente max du rendu cible avant de passer en aplat
 const SWAP_OUT = 260;                  // sortie du nom de l'étiquette (.spec.swap : 240 ms + marge)
 const D = { micro: 140, ui: 220, panel: 360, paint: 560, ambient: 900 };   // miroir des tokens CSS
@@ -29,14 +29,14 @@ const NOIMG_MSG = "Render unavailable — flat colour preview";
 // est ajoutée à la fin (libellé dérivé de la clé) au chargement ; seules les familles présentes sont affichées.
 const FAMILY_ORDER = ["blanc", "gris", "noir", "beige", "brun", "rouge", "rose", "orange", "jaune", "vert", "bleu", "violet"];
 const FAMILIES = [                     // [clé, libellé FR, singulier FR]
-  ["blanc", "Whites", "White"], ["gris", "Greys", "Grey"], ["noir", "Blacks", "Black"], ["beige", "Beiges", "Beige"],
+  ["blanc", "Whites", "White"], ["gris", "Greys", "Grey"], ["noir", "Blacks", "Black"], ["beige", "Golds", "Gold"],
   ["brun", "Browns", "Brown"], ["rouge", "Reds", "Red"], ["rose", "Pinks", "Pink"], ["orange", "Oranges", "Orange"],
   ["jaune", "Yellows", "Yellow"], ["vert", "Greens", "Green"], ["bleu", "Blues", "Blue"], ["violet", "Purples", "Purple"],
 ];
 const FAM_EN = {
   vert: ["green"], bleu: ["blue"], rouge: ["red"], gris: ["grey", "gray"], noir: ["black"], blanc: ["white"],
   jaune: ["yellow"], orange: ["orange"], violet: ["purple", "violet"], brun: ["brown"], rose: ["pink", "rose"],
-  beige: ["beige", "tan", "sand"],
+  beige: ["gold", "beige", "tan", "sand"],
 };
 const NEUTRALS = new Set(["blanc", "gris", "noir"]);   // rangés du clair au foncé (les autres : par teinte)
 const famLabel = (k) => FAMILIES.find((f) => f[0] === k)?.[1] ?? "";
@@ -1066,15 +1066,12 @@ function parStep(now) {
   }
   par.raf = settled ? 0 : requestAnimationFrame(parStep);
 }
-addEventListener("pointermove", (e) => {
-  if (e.pointerType !== "mouse" || drag || panelOpen) return;
-  setParallax((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
-}, { passive: true });
-root.addEventListener("mouseleave", () => setParallax(0, 0));
+// Parallaxe souris et inclinaison retirées : la voiture reste immobile (elle donnait l'impression de flotter).
 reduced.addEventListener?.("change", () => { setParallax(0, 0); if (started && !busy && !drag) paint(); });
 
 let tiltAsked = false;
 function askTilt() {
+  return;                                                        // inclinaison désactivée (voiture immobile)
   if (tiltAsked || reduced.matches || !("DeviceOrientationEvent" in window) || !coarse.matches) return;
   tiltAsked = true;
   const start = () => addEventListener("deviceorientation", (e) => {
@@ -1265,7 +1262,7 @@ function onCentred(k) {
 }
 
 function placeLabels() {
-  const { R, H, W, cx, lh } = fan, rc = R + 10 + lh / 2, py = fan.tip + R, zone = fan.ws / 2 + 24;   // ≥ 24 px de l'index / de la lame choisie
+  const { R, H, W, cx, lh } = fan, rc = R + fan.out[1] + 14 + lh / 2, py = fan.tip + R, zone = fan.ws / 2 + 32;   // au-dessus des voisines soulevées, ≥ 32 px de la lame choisie
   const shown = [];
   for (const f in fan.labels) {
     const el = fan.labels[f], lw = fan.lw[f] || 48;
@@ -1649,6 +1646,8 @@ function wireFan() {
 
 const nuBody = $("nuBody"), qEl = $("q");
 const nu = { fav: false, q: "", tiles: [], secs: {}, cur: null, active: null, qT: 0, n: -1 };
+const ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v6h14v-6"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 const finishOf = (c) => (metal(c) ? "Metallic" : "Solid");
 const tileLabel = (c) => `${spoken(c)}, ${famLabel(c.family)}, ${finishOf(c).toLowerCase()}${favs.has(c.code) ? ", favourite" : ""}`;
 
@@ -1659,9 +1658,11 @@ function buildNuancier() {
     html += `<section class="nu-sec" data-f="${k}" aria-labelledby="nuh-${k}"><h3 id="nuh-${k}">${label}<small class="mono">${famCount[k]}</small></h3><div class="nu-grid">`;
     for (let i = famStart[k]; i < famStart[k] + famCount[k]; i++) {
       const c = COLORS[i];
-      html += `<button class="nu-tile" type="button" id="nu-${cid(c)}" data-i="${i}" tabindex="-1" style="--c:${c.hex};--metal:${metal(c)}">` +
+      html += `<div class="nu-cell"><button class="nu-tile" type="button" id="nu-${cid(c)}" data-i="${i}" tabindex="-1" style="--c:${c.hex};--metal:${metal(c)}">` +
         `<span class="nu-thumb lq"><img src="${thumbUrl(c)}" alt="" width="640" height="256" loading="lazy" decoding="async"><span class="nu-fav">${HEART}</span></span>` +
-        `<span class="nu-name"><i class="lq" aria-hidden="true"></i><b>${nameHTML(c.name)}</b></span><span class="mono">${esc(tagOf(c))}</span></button>`;
+        `<span class="nu-name"><i class="lq" aria-hidden="true"></i><b>${nameHTML(c.name)}</b></span><span class="mono">${esc(tagOf(c))}</span></button>` +
+        `<div class="nu-acts"><button class="nu-act" type="button" data-tact="share" data-i="${i}" aria-haspopup="menu" aria-controls="tileMenu" aria-expanded="false" aria-label="Share ${esc(dn(c))}" title="Share">${ICON_SHARE}</button>` +
+        `<button class="nu-act" type="button" data-tact="del" data-i="${i}" aria-label="Remove ${esc(dn(c))} from favourites" title="Remove">${ICON_DEL}</button></div></div>`;
     }
     html += `</div></section>`;
   });
@@ -1696,7 +1697,7 @@ function nuFilter() {
   let n = 0;
   COLORS.forEach((c, i) => {
     const on = (!nu.fav || favs.has(c.code)) && (!m || m(c)), t = nu.tiles[i];
-    if (t.hidden === on) t.hidden = !on;
+    if (t.hidden === on) { t.hidden = !on; t.parentElement.hidden = !on; }
     if (on) { n++; inFam[c.family] = (inFam[c.family] ?? 0) + 1; }
   });
   for (const f in nu.secs) {
@@ -1708,6 +1709,7 @@ function nuFilter() {
   $("segFav")?.setAttribute("aria-pressed", String(nu.fav));
   if (n !== nu.n) { nu.n = n; const ct = $("nuCount"); if (ct) ct.textContent = plural(n, "colour"); }
   const sh = $("shareSel"); if (sh) sh.hidden = !(nu.fav && favs.size > 0);
+  const tt = $("nuTitle"); if (tt) tt.textContent = `Rodin SC410 · My favourite configuration${favs.size > 1 ? "s" : ""}`;
   const cs = $("cmpSel"); if (cs) cs.hidden = !COMPARE || !(nu.fav && favs.size > 0);
   const em = $("nuEmpty");
   if (em) {
@@ -1716,7 +1718,7 @@ function nuFilter() {
       const q = nu.q.trim();
       em.innerHTML = q
         ? `<p>No colour matches “${esc(q)}”</p><small>Try a reference (${esc(slug((COLORS.find((c) => /^\d/.test(c.code)) ?? COLORS[0]).code))}), a name or a family (green, blue)</small><button class="btn" type="button" data-act="clear">Clear search</button>`
-        : `<p>No favourites yet — tap ♥ on a colour</p><button class="btn" type="button" data-act="all">See all ${COLORS.length} colours</button>`;
+        : `<p>No favourites yet — tap ♥ Favourite on a colour</p><button class="btn" type="button" data-act="close">Back to the car</button>`;
     } else em.textContent = "";
   }
   if (!nu.active || nu.active.hidden) {
@@ -1766,7 +1768,7 @@ function verticalTile(t, vis, dir) {
   return best;
 }
 
-function openNuancier({ fav = false, focus = "tile", opener = document.activeElement } = {}) {
+function openNuancier({ fav = true, focus = "tile", opener = document.activeElement } = {}) {
   if (!started) return;
   if (isOpen("nuPanel")) {
     if (nu.fav !== fav) { nu.fav = fav; nuFilter(); }
@@ -1782,8 +1784,42 @@ function openNuancier({ fav = false, focus = "tile", opener = document.activeEle
   nuFilter();
   markNuCur(dest());
   nuBody.scrollTop = 0;
-  openPanel("nuPanel", opener, () => (focus === "search" || !nu.active ? qEl : nu.active));
+  openPanel("nuPanel", opener, () => nu.active || $("closeNu"));   // « In a glimpse » retiré : le volet ne sert plus qu'aux favoris
   nu.active?.scrollIntoView({ block: "center" });
+}
+// Vignette des favoris : partager (même menu que « Share ») ou retirer
+let tileFor = null, tileBtn = null;
+const tileMenuOpen = () => !!$("tileMenu")?.classList.contains("open");
+function openTileMenu(btn, i, kb) {
+  const m = $("tileMenu"); if (!m) return;
+  closeTileMenu(false);
+  tileFor = i; tileBtn = btn;
+  btn.setAttribute("aria-expanded", "true");
+  btn.closest(".nu-cell")?.scrollIntoView({ block: "nearest" });
+  const r = btn.getBoundingClientRect(), w = 240;
+  m.style.left = Math.round(clamp(r.right - w, 8, innerWidth - w - 8)) + "px";
+  const below = r.bottom + 8, h = 4 * 44 + 10;
+  m.style.top = Math.round(below + h > innerHeight - 8 ? Math.max(8, r.top - 8 - h) : below) + "px";
+  m.classList.add("open");
+  if (kb) m.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
+}
+function closeTileMenu(restore = true) {
+  const m = $("tileMenu"); if (!m || !m.classList.contains("open")) return false;
+  m.classList.remove("open");
+  tileBtn?.setAttribute("aria-expanded", "false");
+  if (restore) tileBtn?.focus({ preventScroll: true });
+  tileFor = null;
+  return true;
+}
+function removeTile(i) {
+  const c = COLORS[i]; if (!favs.has(c.code)) return;
+  closeTileMenu(false);
+  const vis = visibleTiles(), at = vis.indexOf(nu.tiles[i]);
+  toggleFav(c.code);
+  nu.active = vis[at + 1] ?? vis[at - 1] ?? null;
+  nuFilter();
+  if (!favs.size) $("nuBack")?.focus({ preventScroll: true });
+  else nu.active && setActive(nu.active);
 }
 function pickTile(i) {
   closePanels();
@@ -1814,11 +1850,30 @@ function wireNuancier() {
   });
   $("segAll")?.addEventListener("click", () => { if (nu.fav) { nu.fav = false; nu.active = null; nuFilter(); } });
   $("segFav")?.addEventListener("click", () => { if (!nu.fav) { nu.fav = true; nu.active = null; nuFilter(); } });
+  $("nuBack")?.addEventListener("click", () => closePanels());
+  $("tileMenu")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fmt]"); if (!b || b.disabled || tileFor == null) return;
+    const c = COLORS[tileFor];
+    closeTileMenu(false);
+    if (b.dataset.fmt === "share") return void share(c);
+    exportImage(b.dataset.fmt, c).catch(() => toast("Sharing failed"));
+  });
+  $("nuPanel")?.addEventListener("pointerdown", (e) => { if (tileMenuOpen() && !e.target.closest("#tileMenu, [data-tact=share]")) closeTileMenu(false); });
+  nuBody.addEventListener("scroll", () => tileMenuOpen() && closeTileMenu(false), { passive: true });
   nuBody.addEventListener("click", (e) => {
+    const ta = e.target.closest("[data-tact]");
+    if (ta) {
+      e.stopPropagation();
+      const i = +ta.dataset.i;
+      if (ta.dataset.tact === "share") { tileMenuOpen() && tileFor === i ? closeTileMenu(false) : openTileMenu(ta, i, e.detail === 0); }
+      else removeTile(i);
+      return;
+    }
     const act = e.target.closest("[data-act]");
     if (act) {
       if (act.dataset.act === "clear") { if (qEl) qEl.value = ""; nu.q = ""; nuFilter(); qEl?.focus({ preventScroll: true }); }
       else if (act.dataset.act === "all") { nu.fav = false; nuFilter(); nu.active && setActive(nu.active); }
+      else if (act.dataset.act === "close") closePanels();
       return;
     }
     const t = e.target.closest(".nu-tile");
@@ -2016,6 +2071,17 @@ function toggleFav(code = COLORS[idx].code) {
     if (code === COLORS[idx].code) pulseFav();
     toast(`Added to favourites · ${favs.size}`, isOpen("nuPanel") ? {} : { action: { label: "View", run: showFavs } });
   } else toast("Removed from favourites");
+}
+// Aucun favori : petite fenêtre d'invitation au lieu du volet vide
+function openNoFav() {
+  const m = $("noFav"); if (!m) return;
+  m.hidden = false; requestAnimationFrame(() => m.classList.add("show"));
+  $("noFavX")?.focus({ preventScroll: true });
+}
+function closeNoFav() {
+  const m = $("noFav"); if (!m || m.hidden) return;
+  m.classList.remove("show"); m.hidden = true;
+  $("tFav")?.focus({ preventScroll: true });
 }
 function showFavs() { openNuancier({ fav: true, opener: $("tFav") }); }
 function offerSelection(list) {
@@ -3080,13 +3146,24 @@ async function rodinLogo(o, x, y, w, h) {
     return await loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(rodinSvg.replace(/#85714d/g, hex)));
   } catch { return null; }
 }
+// Logo RODIN seul (sans le R), recoloré en data: (CSP)
+let wordSvg = null;
+async function wordLogo(color) {
+  try { wordSvg ??= await fetch("img/rodin-word.svg?v=1").then((r) => r.text());
+    return await loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(wordSvg.replace(/#ffffff/g, color))); }
+  catch { return null; }
+}
+// Variante de mise en page des visuels : ?xp=b dans l'adresse (essai), sinon A
+// Deux mises en page proposées dans l'aperçu : A (logo en haut) et B (logo sous la voiture) ; le dernier choix est retenu
+const xpLayout = () => { const q = /[?&]xp=([ab])\b/.exec(location.search); if (q) return q[1];
+  try { return localStorage.getItem("atelier-xp") === "b" ? "b" : "a"; } catch { return "a"; } };
 const DISPLAY_STACK = '"Gotham", "Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif';
 const MONO_STACK = '"Gotham", "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif';
 const TITLE_FONT = (px, w = 400) => `${w} ${px}px ${DISPLAY_STACK}`;
 let exporting = false;
 function setMenuDisabled(on) { $("menu")?.querySelectorAll("button").forEach((b) => (b.disabled = on)); }
 
-async function exportImage(fmt, c = COLORS[idx]) {
+async function exportImage(fmt, c = COLORS[idx], layout = xpLayout()) {
   if (exporting || !FORMATS[fmt]) return;
   exporting = true;
   setMenuDisabled(true);
@@ -3099,6 +3176,8 @@ async function exportImage(fmt, c = COLORS[idx]) {
         document.fonts.load(TITLE_FONT(40), c.name),
         document.fonts.load(TITLE_FONT(40, 200), c.name),
         document.fonts.load(TITLE_FONT(40, 600), "SC 410"),
+        document.fonts.load(TITLE_FONT(40, 700), "SC410"),
+        document.fonts.load(`400 20px ${MONO_STACK}`, "rodin-cars.com"),
         document.fonts.load(`400 20px ${MONO_STACK}`, "Nº 0123456789 · ≈ #ABCDEF PANTONE"),
       ]).catch(() => {}),
     ]);
@@ -3114,13 +3193,18 @@ async function exportImage(fmt, c = COLORS[idx]) {
     const o = out.getContext("2d");
     o.imageSmoothingQuality = "high";
     o.drawImage(bg, x, y, w, h);
+    const layers = [];
     if (rim !== RIM0) {                                        // jantes : calque à la même géométrie que le rendu
       const ri = await loadImg(rimUrl(bg.width >= 3500 ? 3500 : 2000, rim)).catch(() => null);
-      if (ri) o.drawImage(ri, x, y, w, h);
+      if (ri) { o.drawImage(ri, x, y, w, h); layers.push(ri); }
     }
     if (cal !== CAL0) {                                        // étriers : au-dessus des jantes
       const ci = await loadImg(calUrl(bg.width >= 3500 ? 3500 : 2000, cal)).catch(() => null);
-      if (ci) o.drawImage(ci, x, y, w, h);
+      if (ci) { o.drawImage(ci, x, y, w, h); layers.push(ci); }
+    }
+    {                                                          // R du cache en or : au-dessus de tout
+      const bi = await loadImg(badgeUrl(bg.width >= 3500 ? 3500 : 2000)).catch(() => null);
+      if (bi) { o.drawImage(bi, x, y, w, h); layers.push(bi); }
     }
 
 
@@ -3132,47 +3216,73 @@ async function exportImage(fmt, c = COLORS[idx]) {
     // voile très léger en haut et en bas pour asseoir le texte (pas de flou)
     const veil = (y0, y1, a0, a1) => { const gr = o.createLinearGradient(0, y0, 0, y1); const k0 = light ? "255,255,255" : "8,8,9";
       gr.addColorStop(0, `rgba(${k0},${a0})`); gr.addColorStop(1, `rgba(${k0},${a1})`); o.fillStyle = gr; o.fillRect(0, y0, W, y1 - y0); };
-    veil(0, H * 0.34, 0.28, 0);
     o.textAlign = "left"; o.textBaseline = "alphabetic";
     const LS = (px) => { if ("letterSpacing" in o) o.letterSpacing = `${px}px`; };
-    // « SC 410 » en grand, centré entre le haut de l'image et le toit (le petit logo du coin et le nom de teinte sont retirés)
-    // logo RODIN (or), centré en haut — l'or est assombri ou éclairci juste assez pour un contraste ≥ 3,5:1
-    // avec le fond réellement mesuré sous le logo (même teinte d'or, seule la luminosité bouge)
-    const lgH = Math.round(m * 0.115), lgW = Math.round(lgH * 423.05 / 304.52), lgX = Math.round((W - lgW) / 2);
-    const lg = await rodinLogo(o, lgX, pad, lgW, lgH);
-    if (lg) o.drawImage(lg, lgX, pad, lgW, lgH);
-    const bandT = pad + (lg ? lgH + Math.round(m * 0.03) : 0), carTop = y + (CAR[1] + 80 * sc) * k, bandB = carTop - Math.round(m * 0.05);
-    const logoW = (z) => { LS(-1);   // interlettrage -1 px, comme partout sur le site
-      o.font = TITLE_FONT(z, 600); let w1 = o.measureText("SC ").width;
-      o.font = TITLE_FONT(z, 300); return w1 + o.measureText("410").width; };
-    let hs = Math.round(m * 0.6);
-    while (hs > 40 && (logoW(hs) > W - pad * 2 || hs * 0.74 > (bandB - bandT) * 0.82)) hs -= 2;
-    const capH = Math.round(hs * 0.72);                        // hauteur des capitales / chiffres (Gotham)
-    const hy = Math.round(bandT + (bandB - bandT + capH) / 2), hx0 = Math.round((W - logoW(hs)) / 2);
-    o.fillStyle = INK; o.textBaseline = "alphabetic"; LS(-1);
-    o.font = TITLE_FONT(hs, 600); o.fillText("SC ", hx0, hy);
-    const hx1 = hx0 + Math.round(o.measureText("SC ").width);
-    o.font = TITLE_FONT(hs, 300); o.fillText("410", hx1, hy);
-    // phrase en bas, centrée (majuscules comme tout le site, Gotham, interlettrage -1 px)
-    const fs = Math.round(m * 0.03);
+    // Mise en page : A = logo RODIN en haut, SC410, voiture, site ; B = voiture remontée, puis logo, SC410 et site dessous
+    const carTop0 = y + (CAR[1] + 80 * sc) * k;
+    // bas de l'ancien « SC 410 » (repère de la variante B : le toit de la voiture vient s'y placer)
+    let oldBase;
+    { const lgH0 = Math.round(m * 0.115), bT = pad + lgH0 + Math.round(m * 0.03), bB = carTop0 - Math.round(m * 0.05);
+      const ow = (z) => { LS(-1); o.font = TITLE_FONT(z, 600); const w1 = o.measureText("SC ").width; o.font = TITLE_FONT(z, 300); return w1 + o.measureText("410").width; };
+      let z = Math.round(m * 0.6);
+      while (z > 40 && (ow(z) > W - pad * 2 || z * 0.74 > (bB - bT) * 0.82)) z -= 2;
+      oldBase = Math.round(bT + (bB - bT + Math.round(z * 0.72)) / 2); }
+    o.fillStyle = INK;
+    const LOGO = light ? "#141414" : "#ffffff";
+    const word = await wordLogo(LOGO);
+    const wlW = Math.round(W * (fmt === "wide" ? 0.2 : 0.34)), wlH = Math.round(wlW * 69.92 / 423.2);
+    const ms = Math.round(m * (fmt === "wide" ? 0.085 : 0.1));          // SC410 : Gotham Bold, interlettrage -7 (‰ em)
+    const msCap = Math.round(ms * 0.72);
+    const drawModel = (base) => { o.font = TITLE_FONT(ms, 700); LS(-0.007 * ms); o.textAlign = "center"; o.fillStyle = INK;
+      o.fillText("SC410", Math.round(W / 2), base); o.textAlign = "left"; };
+    const sig = Math.round(m * 0.026);
+    if (layout === "b") {
+      // voiture remontée : on refait le fond à la nouvelle hauteur
+      const dy = Math.round(oldBase - carTop0);
+      const y2 = Math.min(0, y + dy);
+      o.clearRect(0, 0, W, H);
+      o.drawImage(bg, x, y2, w, h);
+      for (const im of layers) o.drawImage(im, x, y2, w, h);
+      // le sol du studio est prolongé vers le bas (dernières lignes du rendu étirées) si l'image ne couvre plus la toile
+      const yb = Math.floor(y2 + h);
+      if (yb < H) o.drawImage(bg, 0, bg.height - 2, bg.width, 2, x, yb - 1, w, H - yb + 1);
+      veil(H * 0.58, H, 0, 0.22);
+      const carBot = y2 + CAR[3] * k, sigTop = H - pad - Math.round(sig * 0.72);
+      const gap = Math.round(m * 0.05);
+      let wW = wlW, wH = wlH, z = ms, g2 = Math.round(m * 0.04);
+      const need = wH + g2 + Math.round(z * 0.72), avail = sigTop - carBot - 2 * gap;
+      if (need > avail) { const f = Math.max(0.4, avail / need); wW = Math.round(wW * f); wH = Math.round(wW * 69.92 / 423.2); z = Math.round(z * f); g2 = Math.round(g2 * f); }
+      const zc = Math.round(z * 0.72), blockH = wH + g2 + zc;
+      const top = Math.round(carBot + (sigTop - carBot - blockH) / 2);
+      if (word) o.drawImage(word, Math.round((W - wW) / 2), top, wW, wH);
+      o.font = TITLE_FONT(z, 700); LS(-0.007 * z); o.textAlign = "center"; o.fillStyle = INK;
+      o.fillText("SC410", Math.round(W / 2), top + wH + g2 + zc); o.textAlign = "left";
+    } else {
+      veil(0, H * 0.34, 0.28, 0);
+      const lgY = pad;
+      if (word) o.drawImage(word, Math.round((W - wlW) / 2), lgY, wlW, wlH);
+      const bT = lgY + wlH, bB = carTop0 - Math.round(m * 0.03);
+      drawModel(Math.round(bT + (bB - bT + msCap) / 2));
+    }
+    // signature : rodin-cars.com, Gotham Book, centrée en bas
     o.fillStyle = INK; o.textAlign = "center"; o.textBaseline = "alphabetic"; LS(-1);
-    o.font = TITLE_FONT(fs, 400); o.fillText("FOLLOW MY HEART", Math.round(W / 2), H - pad);
+    o.font = `400 ${sig}px ${MONO_STACK}`; o.fillText("rodin-cars.com", Math.round(W / 2), H - pad);
     o.textAlign = "left";
     LS(0);
 
     const blob = await new Promise((r) => out.toBlob(r, "image/png"));
     if (!blob) throw new Error("toBlob");
-    const name = `SC410-${slug(c.code).replace(/[^A-Za-z0-9_-]/g, "")}-${fmt}.png`;
+    const name = exportName(c);
     hideToast();
-    openExportPreview(blob, name, c, fmt);
+    openExportPreview(blob, name, c, fmt, layout);
   } finally {
     exporting = false;
     setMenuDisabled(false);
   }
 }
 
-async function share() {
-  const c = COLORS[idx], url = location.href.split("#")[0] + "#" + slug(c.code);
+async function share(c = COLORS[idx]) {
+  const url = location.href.split("#")[0] + "#" + slug(c.code);
   if (navigator.share) {
     try { await navigator.share({ title: `${dn(c)} — SC 410`, text: `${refOf(c) === c.code ? `${dn(c)} (${c.code})` : refOf(c)} · SC 410 colour chart`, url }); return; }
     catch (e) { if (e?.name === "AbortError") return; }
@@ -3226,6 +3336,8 @@ function onHashChange() {
 
 // Échap en cascade : panneaux (Nuancier, face à face) → menus → rotation en cours (retour à la teinte affichée)
 function onEscape(e) {
+  if (closeTileMenu()) { e.preventDefault(); return; }
+  if (!$("noFav")?.hidden) { e.preventDefault(); closeNoFav(); return; }
   if (isOpen("cmpPanel") && cmp?.popClose()) { e.preventDefault(); return; }
   if (anyPanel()) { e.preventDefault(); closePanels(); return; }
   if (closeLpMenu(true)) { e.preventDefault(); return; }
@@ -3250,8 +3362,6 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     goTo(key === "Home" ? 0 : COLORS.length - 1);
   } else if (e.repeat) return;
-  else if (key === "/") { e.preventDefault(); openNuancier({ focus: "search", opener: $("tSearch") }); }
-  else if (key === "g") { e.preventDefault(); openNuancier(); }
   else if (key === "c" && COMPARE) { e.preventDefault(); openCompare(); }
   else if (key === "f") { e.preventDefault(); toggleFav(); }
 });
@@ -3284,9 +3394,9 @@ function wire() {
   wired = true;
   const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
   on("fav", () => toggleFav());
-  on("tSearch", () => openNuancier({ focus: "search", opener: $("tSearch") }));
-  on("tFav", () => openNuancier({ fav: true, opener: $("tFav") }));
-  on("tAll", () => openNuancier({ opener: $("tAll") }));
+  on("tFav", () => favs.size ? openNuancier({ fav: true, opener: $("tFav") }) : openNoFav());
+  on("noFavX", closeNoFav);
+  $("noFav")?.addEventListener("click", (e) => { if (e.target.id === "noFav") closeNoFav(); });
   on("closeNu", closePanels);
   on("btnCompare", () => openCompare());
   on("closeCmp", closePanels);
@@ -3317,7 +3427,7 @@ function wire() {
   wireNuancier();
   wireLpMenu();
   wireStudio();
-  wireRims(); wireCals();
+  wireRims(); wireCals(); wireBadge();
 
   // Redimensionnement / rotation / changement de densité d'écran : nouvelle taille d'image + titres recalés
   let rt;
@@ -3343,6 +3453,9 @@ async function start(data) {
     .filter((c) => c && typeof c.code === "string" && /^#[0-9a-f]{6}$/i.test(c.hex) && c.name)
     .map((c) => ({ ...c, code: c.code.trim(), name: String(c.name).trim(), family: famKey(c.family) })));
   if (!COLORS.length) throw new Error("colors.json vide");
+  { const have = new Set(COLORS.map((c) => c.code)); let gone = 0;          // favoris de teintes retirées du nuancier
+    for (const k of [...favs]) if (!have.has(k)) { favs.delete(k); gone++; }
+    if (gone) saveFavs(); }
   codeIndex.clear();
   famStart = {}; famCount = {};
   COLORS.forEach((c, i) => {
@@ -3360,7 +3473,7 @@ async function start(data) {
   if (r?.type === "code") idx = r.i;
   else if (r?.type === "cmp") { idx = r.list[0]; initCmp = COMPARE ? r : null; if (!COMPARE) writeHash("#" + slug(COLORS[idx].code)); }
   else if (r?.type === "sel") { idx = r.list[0]; initSel = r.list; }
-  else idx = 0;                                                 // pas de lien (ou code inconnu) : première teinte du nuancier
+  else idx = Math.max(0, COLORS.findIndex((c) => c.code === "8383"));   // pas de lien : configuration par défaut, carrosserie 8383 R
 
   setHintText();
   if (hinted) $("hint")?.classList.add("gone");
@@ -3432,7 +3545,7 @@ async function boot() {
   if (bootEl && bootEl.innerHTML !== bootHTML) bootEl.innerHTML = bootHTML;
   let data;
   try {
-    const res = await fetch(`colors.json?v=e1`, attempt++ ? { cache: "reload" } : undefined);
+    const res = await fetch(`colors.json?v=e2`, attempt++ ? { cache: "reload" } : undefined);
     if (!res.ok) throw new Error(String(res.status));
     data = await res.json();
     if (!Array.isArray(data) || !data.length) throw new Error("format");
@@ -3472,16 +3585,16 @@ function optPulse(k, id) {
 }
 const RIMS = [
   { id: "argent", name: "Silver", sw: "#c4c7cc" },
-  { id: "graphite", name: "Graphite", sw: "#4b5057" },
+  { id: "chrome", name: "Chromed", sw: "#eef1f4" },
+  { id: "graphite", name: "Graphite", sw: "#5a5f66" },
   { id: "noir", name: "Gloss black", sw: "#111113" },
   { id: "noir-mat", name: "Satin black", sw: "#232325" },
-  { id: "bronze", name: "Bronze", sw: "#6e5537" },
-  { id: "or", name: "Champagne", sw: "#c4a873" },
-  { id: "blanc", name: "White", sw: "#e9e7e2" },
+  { id: "or", name: "Gold", sw: "#c4a873" },
+  { id: "or-vif", name: "Bright gold", sw: "#c9a45c" },
 ];
-const RIM0 = "argent", RIV = "?v=r3";
+const RIM0 = "argent", RIV = "?v=r4";
 const rimUrl = (size, id) => `img/${size}/_rim-${id}.webp${RIV}`;
-let rim = (() => { try { const v = localStorage.getItem("atelier-rim"); return RIMS.some((r) => r.id === v) ? v : RIM0; } catch { return RIM0; } })();
+let rim = (() => { try { const v = localStorage.getItem("atelier-rim2"); return RIMS.some((r) => r.id === v) ? v : RIM0; } catch { return RIM0; } })();
 function rimFor(shot, layer) {
   const m = /img\/(\d+)\//.exec(shot.getAttribute("src") || "");
   const want = rim !== RIM0 && m ? rimUrl(m[1], rim) : "";
@@ -3501,7 +3614,7 @@ function mirrorRim(shot, layer) {
 function setRim(id, { announce = true } = {}) {
   if (!RIMS.some((r) => r.id === id)) return;
   rim = id;
-  try { localStorage.setItem("atelier-rim", id); } catch {}
+  try { localStorage.setItem("atelier-rim2", id); } catch {}
   syncRimUi(); optPulse("rim", id);
   rimFor(shotCur, $("rimCur")); rimFor(shotNext, $("rimNext"));
   if (announce) toast(`${RIMS.find((r) => r.id === id).name} wheels`);
@@ -3529,12 +3642,12 @@ function wireRims() {
   if (!btn || !menu) return;
   // menu compact (téléphone en paysage) : deux rangées de pastilles, mêmes vignettes que la fiche
   menu.innerHTML = `<p class="rim-sep rim-sep0 mono" aria-hidden="true">Wheels</p>`
-    + RIMS.map((r) => `<button type="button" role="menuitemradio" data-rim="${r.id}" aria-checked="false" title="${r.name}"><img class="rim-ph" src="img/rimsw/${r.id}.webp?v=1" alt="" width="26" height="26" decoding="async" draggable="false"><span class="rm-n">${r.name} wheels</span></button>`).join("")
+    + RIMS.map((r) => `<button type="button" role="menuitemradio" data-rim="${r.id}" aria-checked="false" title="${r.name}"><img class="rim-ph" src="img/rimsw/${r.id}.webp?v=2" alt="" width="26" height="26" decoding="async" draggable="false"><span class="rm-n">${r.name} wheels</span></button>`).join("")
     + `<p class="rim-sep mono" aria-hidden="true">Calipers</p>`
     + CALS.map((c) => `<button type="button" role="menuitemradio" data-cal="${c.id}" aria-checked="false" title="${c.name}"><i class="cal-sw" style="--rim:${c.sw}"></i><span class="rm-n">${c.name} calipers</span></button>`).join("");
   const radios = $("rimRadios");
   if (radios) {
-    radios.innerHTML = RIMS.map((r) => `<button type="button" role="radio" data-rim="${r.id}" aria-checked="false" aria-label="${r.name}" title="${r.name}"><img class="rim-ph" src="img/rimsw/${r.id}.webp?v=1" alt="" width="30" height="30" decoding="async" draggable="false"></button>`).join("");
+    radios.innerHTML = RIMS.map((r) => `<button type="button" role="radio" data-rim="${r.id}" aria-checked="false" aria-label="${r.name}" title="${r.name}"><img class="rim-ph" src="img/rimsw/${r.id}.webp?v=2" alt="" width="30" height="30" decoding="async" draggable="false"></button>`).join("");
     radios.addEventListener("click", (e) => { const b = e.target.closest("[data-rim]"); if (b && b.dataset.rim !== rim) setRim(b.dataset.rim, { announce: false }); });
     radios.addEventListener("keydown", (e) => {          // flèches : finition suivante (sans faire tourner l'éventail)
       const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -3585,19 +3698,17 @@ function wireRims() {
    de jantes (#calCur / #calNext), masque tracé à la main hors des branches. « Graphite » = étriers d'origine.
    ========================================================================= */
 const CALS = [
-  { id: "graphite", name: "Graphite", sw: "#3d4146" },
-  { id: "rouge", name: "Red", sw: "#c8102e" },
-  { id: "jaune", name: "Yellow", sw: "#f2c200" },
-  { id: "orange", name: "Orange", sw: "#e8590c" },
-  { id: "bleu", name: "Blue", sw: "#1f4fb8" },
-  { id: "vert", name: "Green", sw: "#2e6b3f" },
-  { id: "noir", name: "Black", sw: "#141416" },
   { id: "argent", name: "Silver", sw: "#b9bcc0" },
-  { id: "or", name: "Gold", sw: "#c9a45c" },
+  { id: "graphite", name: "Graphite", sw: "#4e5359" },
+  { id: "noir", name: "Black", sw: "#141416" },
+  { id: "or", name: "Gold", sw: "#c9b389" },              // même or que les jantes Gold
+  { id: "or-vif", name: "Bright gold", sw: "#c9a45c" },
+  { id: "jaune", name: "Yellow", sw: "#f2c200" },
 ];
-const CAL0 = "graphite", CALV = "?v=c4";
+const CAL0 = "", CALV = "?v=c6";                              // plus d'étrier d'origine : chaque couleur a son calque (Graphite éclairci)
+const CAL_DEF = "noir";                                         // étriers par défaut : Black (jantes par défaut : Silver = RIM0)
 const calUrl = (size, id) => `img/${size}/_cal-${id}.webp${CALV}`;
-let cal = (() => { try { const v = localStorage.getItem("atelier-cal"); return CALS.some((c) => c.id === v) ? v : CAL0; } catch { return CAL0; } })();
+let cal = (() => { try { const v = localStorage.getItem("atelier-cal2"); return CALS.some((c) => c.id === v) ? v : CAL_DEF; } catch { return CAL_DEF; } })();
 function calFor(shot, layer) {
   const m = /img\/(\d+)\//.exec(shot.getAttribute("src") || "");
   const want = cal !== CAL0 && m ? calUrl(m[1], cal) : "";
@@ -3613,7 +3724,7 @@ function calFor(shot, layer) {
 function setCal(id, { announce = true } = {}) {
   if (!CALS.some((c) => c.id === id)) return;
   cal = id;
-  try { localStorage.setItem("atelier-cal", id); } catch {}
+  try { localStorage.setItem("atelier-cal2", id); } catch {}
   syncCalUi(); optPulse("cal", id);
   calFor(shotCur, $("calCur")); calFor(shotNext, $("calNext"));
   if (announce) toast(`${CALS.find((c) => c.id === id).name} calipers`);
@@ -3656,9 +3767,41 @@ function wireCals() {
   }
 }
 
+/* R du cache de roue en or : un calque unique (img/{taille}/_badge.webp), au-dessus des jantes et des étriers,
+   identique pour toutes les teintes (le cache n'est pas peint). */
+const BADGEV = "?v=b1";
+const badgeUrl = (size) => `img/${size}/_badge.webp${BADGEV}`;
+function badgeFor(shot, layer) {
+  const m = /img\/(\d+)\//.exec(shot.getAttribute("src") || "");
+  const want = m ? badgeUrl(m[1]) : "";
+  if (!want) { layer.removeAttribute("src"); layer.dataset.want = ""; layer.hidden = true; return; }
+  layer.dataset.want = want;
+  if (layer.getAttribute("src") === want) { layer.hidden = false; return; }
+  load(want).then((ok) => {
+    if (layer.dataset.want !== want) return;
+    if (!ok) { layer.hidden = true; return; }
+    layer.src = want; layer.hidden = false;
+  });
+}
+function wireBadge() {
+  for (const [shot, id] of [[shotCur, "badgeCur"], [shotNext, "badgeNext"]]) {
+    const layer = $(id);
+    if (!layer) continue;
+    new MutationObserver((ms) => {
+      if (ms.some((m) => m.attributeName === "src")) badgeFor(shot, layer);
+      mirrorRim(shot, layer);
+    }).observe(shot, { attributes: true, attributeFilter: ["src", "style"] });
+    badgeFor(shot, layer); mirrorRim(shot, layer);
+  }
+}
+
 /* =========================================================================
    Aperçu de l'export : le visuel s'affiche avant d'être téléchargé ou partagé.
    ========================================================================= */
+// Nom de fichier : RODIN_SC410_<teinte>_W<jantes>_C<étriers>.png (codes de trois lettres)
+const W_CODE = { argent: "SLV", chrome: "CHR", graphite: "GRA", noir: "GBK", "noir-mat": "SBK", or: "GLD", "or-vif": "BGD" };
+const C_CODE = { argent: "SLV", graphite: "GRA", noir: "BLK", or: "GLD", "or-vif": "BGD", jaune: "YEL" };
+const exportName = (c) => `RODIN_SC410_${slug(c.code).replace(/[^A-Za-z0-9-]/g, "")}_W${W_CODE[rim] ?? "SLV"}_C${C_CODE[cal] ?? "BLK"}.png`;
 const FMT_LABEL = { story: ["Story", "9:16"], square: ["Square", "1:1"], wide: ["Landscape", "16:9"] };
 let xpLast = null;
 function closeExportPreview() {
@@ -3681,14 +3824,18 @@ function xpKeys(e) {
 // data: et non blob: — le serveur en ligne (Coolify) envoie une CSP « img-src 'self' data: https: » qui bloque les blob:
 const blobToDataURL = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
 // Boutons « story » de l'aperçu 9:16 : logos Instagram et Facebook (tracés simples, couleur du texte)
-const STORY_BTNS =
-  '<button type="button" class="xp-btn xp-ico" data-xp="ig" aria-label="Share to your Instagram story" title="Instagram story">' +
+const SHARE_BTNS =
+  '<button type="button" class="xp-btn xp-ico" data-xp="ig" aria-label="Share on Instagram" title="Instagram">' +
   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="dot" cx="17.2" cy="6.8" r="1.1"/></svg></button>' +
-  '<button type="button" class="xp-btn xp-ico" data-xp="fb" aria-label="Share to your Facebook story" title="Facebook story">' +
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><mask id="xpfb"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M13.4 22V10.6c0-1.6.9-2.5 2.5-2.5h1.2M10.4 13.7h5.6" stroke="#000" stroke-width="2.2" fill="none"/></mask><rect class="fill" width="24" height="24" mask="url(#xpfb)"/></svg></button>';
-async function openExportPreview(blob, name, c, fmt) {
-  $("xprev")?.remove();
-  xpLast = document.activeElement;
+  '<button type="button" class="xp-btn xp-ico" data-xp="fb" aria-label="Share on Facebook" title="Facebook">' +
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><mask id="xpfb"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M13.4 22V10.6c0-1.6.9-2.5 2.5-2.5h1.2M10.4 13.7h5.6" stroke="#000" stroke-width="2.2" fill="none"/></mask><rect class="fill" width="24" height="24" mask="url(#xpfb)"/></svg></button>' +
+  '<button type="button" class="xp-btn xp-ico" data-xp="more" aria-label="Share" title="Share">' +
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg></button>';
+const configUrl = (c) => location.href.split("#")[0] + "#" + slug(c.code);
+async function openExportPreview(blob, name, c, fmt, layout = "a") {
+  const prev = $("xprev");
+  if (!prev?.contains(document.activeElement)) xpLast = document.activeElement;   // changement de mise en page : on garde le point de retour
+  prev?.remove();
   const url = await blobToDataURL(blob);
   let file = null;
   try { file = new File([blob], name, { type: "image/png" }); } catch {}
@@ -3700,10 +3847,14 @@ async function openExportPreview(blob, name, c, fmt) {
   el.innerHTML = `<div class="xp-card xp-${fmt}">
       <div class="xp-img"><img alt="${lab} preview" src="${url}"></div>
       <div class="xp-bar">
-        <div class="xp-meta"><b>${lab}</b><small>${ratio}</small></div>
+        <div class="xp-meta"><b>${lab}</b><small>${ratio}</small>
+          <div class="xp-lay" role="group" aria-label="Layout">
+            <button type="button" data-xp="lay" data-l="a" aria-pressed="${layout === "a"}" title="Logo on top"><span>A</span></button>
+            <button type="button" data-xp="lay" data-l="b" aria-pressed="${layout === "b"}" title="Logo under the car"><span>B</span></button>
+          </div></div>
         <div class="xp-acts">
-          ${fmt === "story" ? STORY_BTNS : canShare ? '<button type="button" class="xp-btn" data-xp="share">Share</button>' : ""}
-          <button type="button" class="xp-btn pri" data-xp="dl">Download</button>
+          ${SHARE_BTNS}
+          <button type="button" class="xp-btn pri" data-xp="dl"><span>Download</span></button>
         </div>
       </div>
       <button type="button" class="xp-x" data-xp="close" aria-label="Close preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -3714,24 +3865,38 @@ async function openExportPreview(blob, name, c, fmt) {
     if (!b) { if (!e.target.closest(".xp-card")) closeExportPreview(); return; }
     const act = b.dataset.xp;
     if (act === "close") return closeExportPreview();
-    if (act === "share") {
-      try { await navigator.share({ files: [file], title: `${dn(c)} — SC 410` }); closeExportPreview(); }
+    if (act === "lay") {
+      if (b.dataset.l === layout) return;
+      try { localStorage.setItem("atelier-xp", b.dataset.l); } catch {}
+      el.querySelectorAll("[data-xp=lay]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      exportImage(fmt, c, b.dataset.l).then(() => $("xprev")?.querySelector(`[data-xp=lay][data-l=${b.dataset.l}]`)?.focus({ preventScroll: true }))
+        .catch(() => toast("Sharing failed"));
+      return;
+    }
+    // Partage direct : la feuille de partage du système avec l'image (téléphone, Safari, Chrome récents) → Instagram, Facebook, Messages…
+    if (canShare) {
+      try { await navigator.share({ files: [file], title: `${dn(c)} — Rodin SC410` }); closeExportPreview(); }
       catch (err) { if (err?.name !== "AbortError") toast("Sharing failed"); }
       return;
     }
-    if (act === "ig" || act === "fb") {
-      // Le web ne peut pas publier lui-même une story : sur téléphone, la feuille de partage du système s'ouvre
-      // avec l'image 9:16 → Instagram ou Facebook → « Story ». Ailleurs : l'image est enregistrée.
-      const app = act === "ig" ? "Instagram" : "Facebook";
-      if (canShare) {
-        try { await navigator.share({ files: [file] }); closeExportPreview(); }
-        catch (err) { if (err?.name !== "AbortError") toast("Sharing failed"); }
-        return;
+    // Navigateur sans partage de fichiers (ordinateur)
+    const link = configUrl(c);
+    if (act === "fb") {
+      open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, "fbshare", "popup,width=640,height=560,noopener");
+      return;
+    }
+    if (act === "ig") {
+      // Instagram n'a pas de partage web : l'image est copiée, prête à coller dans Instagram
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Image copied — paste it into Instagram", { duration: 4200 }); }
+      catch { toast("Instagram sharing opens from your phone", { duration: 4200 }); }
+      return;
+    }
+    if (act === "more") {
+      if (navigator.share) {
+        try { await navigator.share({ title: `${dn(c)} — Rodin SC410`, url: link }); return; }
+        catch (err) { if (err?.name === "AbortError") return; }
       }
-      const a = Object.assign(document.createElement("a"), { href: url, download: name });
-      document.body.append(a); a.click(); a.remove();
-      toast(`Image saved — post it to your ${app} story from your phone`, { duration: 5200 });
-      closeExportPreview();
+      toast((await copyText(link)) ? "Link copied" : "Couldn’t copy");
       return;
     }
     if (act === "dl") {

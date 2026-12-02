@@ -13,8 +13,9 @@
      « Archivo »          : chasse normale — interface, texte courant.
      « Archivo Expanded » : même fichier, chasse figée à 125 % (le navigateur règle l'axe wdth) — logo, nom héros, titres.
    Repli : Arial / Courier New recalés (size-adjust, ascent/descent) pour éviter tout saut de mise en page. */
-@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 100 200; src: url("fonts/gotham-200.woff2") format("woff2"); }
-@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 300; src: url("fonts/gotham-300.woff2") format("woff2"); }
+/* 200 / 300 : mêmes métriques verticales que 400 / 500 (typo 730 / 160) — sinon « 8383 » et « R » ne sont pas sur la même ligne */
+@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 100 200; src: url("fonts/gotham-200.woff2") format("woff2"); ascent-override: 73%; descent-override: 16%; line-gap-override: 0%; }
+@font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 300; src: url("fonts/gotham-300.woff2") format("woff2"); ascent-override: 73%; descent-override: 16%; line-gap-override: 0%; }
 @font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 400; src: url("fonts/gotham-400.woff2") format("woff2"); }
 @font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 500; src: url("fonts/gotham-500.woff2") format("woff2"); }
 @font-face { font-family: "Gotham"; font-style: normal; font-display: swap; font-weight: 600 900; src: url("fonts/gotham-700.woff2") format("woff2"); }
@@ -1073,22 +1074,22 @@ body, button, input, textarea, select, input::placeholder, textarea::placeholder
 .rim-sep { margin: 6px 12px 2px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); }
 
 /* Menu Export : liste épurée (filets fins, angles droits) — glyphe de proportion, format, ratio */
-#menu { width: 264px; min-width: 0; padding: 0; border-radius: 14px; overflow: hidden; background: #0e0e10;
+:is(#menu, #tileMenu) { width: 264px; min-width: 0; padding: 0; border-radius: 14px; overflow: hidden; background: #0e0e10;
   border: 1px solid rgba(255,255,255,.14); box-shadow: 0 20px 40px rgb(0 0 0 / .5);
   grid-template-columns: 1fr; gap: 0; }
-#menu button { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; column-gap: 14px;
+:is(#menu, #tileMenu) button { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; column-gap: 14px;
   height: 48px; min-height: 0; padding: 0 18px; border-radius: 0; text-align: left; background: none;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08); color: var(--muted);
   transition: color var(--d-micro) var(--e-out), background-color var(--d-micro) var(--e-out); }
-#menu button:first-child { box-shadow: none; }
-#menu button:hover, #menu button:focus-visible { color: var(--text); background: rgba(255,255,255,.035); }
-#menu .fmt { justify-self: center; display: block; width: var(--fw); height: var(--fh);
+:is(#menu, #tileMenu) button:first-child { box-shadow: none; }
+:is(#menu, #tileMenu) button:hover, :is(#menu, #tileMenu) button:focus-visible { color: var(--text); background: rgba(255,255,255,.035); }
+:is(#menu, #tileMenu) .fmt { justify-self: center; display: block; width: var(--fw); height: var(--fh);
   box-shadow: inset 0 0 0 1px currentColor; border-radius: 3px; }
-#menu button span { font: 500 13px/16px var(--f-ui); color: var(--text); }
-#menu button small { font: 400 11px/16px var(--f-mono); letter-spacing: .08em; color: var(--faint, #7d7a73);
+:is(#menu, #tileMenu) button span { font: 500 13px/16px var(--f-ui); color: var(--text); }
+:is(#menu, #tileMenu) button small { font: 400 11px/16px var(--f-mono); letter-spacing: .08em; color: var(--faint, #7d7a73);
   transition: color var(--d-micro) var(--e-out); }
-#menu button:hover small { color: var(--muted); }
-#menu button[data-fmt="share"] svg { justify-self: center; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4;
+:is(#menu, #tileMenu) button:hover small { color: var(--muted); }
+:is(#menu, #tileMenu) button[data-fmt="share"] svg { justify-self: center; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4;
   stroke-linecap: round; stroke-linejoin: round; }
 
 /* Aperçu de l'export */
@@ -1327,3 +1328,181 @@ body, button, input, textarea, select, input::placeholder, textarea::placeholder
 /* Mention « PANTONE » retirée : une étiquette de code vide ne prend plus de place */
 .nu-tile > .mono:empty, .cx-fin-t .mono:empty, .cx-id .mono:empty { display: none; }
 .spec .code:empty, .fc-txt .mono:empty { display: none; }
+
+/* ===== Cartouche « Favoris · Partager » : en vis-à-vis de l'étiquette, plus petit, encadré =====
+   « In a glimpse » retiré : le volet du nuancier ne montre plus que les favoris (ni recherche, ni « Tout »). */
+#nuPanel .nu-search, #nuPanel .nu-seg { display: none; }
+.cart2 { display: flex; flex-direction: column; gap: 6px; width: 240px; padding: 6px; border-radius: 16px;
+  background: rgb(10 10 11 / .4); box-shadow: inset 0 0 0 1px var(--line-2); }
+.c2-fav { position: relative; display: flex; align-items: stretch; }
+.cart2 .act { height: 44px; padding: 0 14px; gap: 10px; border-radius: 10px; color: var(--text); box-shadow: none;
+  font: 500 13px/16px var(--f-ui); letter-spacing: -1px; text-transform: uppercase; }
+.cart2 .act .al { text-decoration: none; }
+.cart2 .act svg { width: 18px; height: 18px; }
+#fav { flex: 1 1 auto; justify-content: flex-start; }
+#fav .plus { transition: opacity var(--d-micro) var(--e-out); }
+#fav[aria-pressed="true"] .plus { opacity: 0; }
+#fav[aria-pressed="true"] svg path:first-child { fill: currentColor; }
+#fav[aria-pressed="true"] svg { fill: none; }
+#tFav { flex: none; gap: 8px; padding: 0 14px; }
+#tFav svg { width: 16px; height: 16px; translate: 0 0; fill: currentColor; }
+#tFav .tn { min-width: 8px; font: 500 13px/16px var(--f-ui); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+#tFav::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: var(--line-2); }
+#tFav { position: relative; }
+.cart2 .act:hover, .cart2 .act:focus-visible, .cart2 .act[aria-expanded="true"] { background: rgba(255,255,255,.07); box-shadow: none; color: var(--text); }
+.cart2 .act:active { background: rgba(255,255,255,.12); }
+/* Partager : la section qui se distingue — pleine, claire */
+.c2-share .act#btnExport { width: 100%; justify-content: center; background: var(--text); color: var(--ink); }
+.c2-share .act#btnExport:hover, .c2-share .act#btnExport[aria-expanded="true"] { background: #fff; color: var(--ink); }
+.c2-share .act#btnExport:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+body.bg-light .cart2 { background: rgb(255 255 255 / .45); }
+body.bg-light .c2-share .act#btnExport { color: #f4f2ee; }
+body.bg-light .c2-share .act#btnExport:hover { background: #000; color: #f4f2ee; }
+body.bg-light .cart2 .act:hover { background: rgba(0,0,0,.06); }
+@media (min-width: 641px) and (min-height: 501px) {
+  .ctrls { margin: 0; gap: 0; }
+}
+/* Téléphone (portrait et paysage) : cartouche en ligne, pictos seuls, partage en pastille pleine */
+@media (max-width: 640px), (max-height: 500px) and (orientation: landscape) {
+  .cart2 { flex-direction: row; align-items: center; width: auto; gap: 2px; padding: 4px; border-radius: 26px; }
+  .cart2 .act { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 22px; }
+  .cart2 .act .al { display: none; }
+  .cart2 .act svg { width: 20px; height: 20px; }
+  #tFav { width: auto; min-width: 44px; padding: 0 12px 0 10px; gap: 6px; }
+  #tFav svg { width: 16px; height: 16px; }
+  #tFav::before { top: 12px; bottom: 12px; }
+  .c2-share .act#btnExport { width: 44px; }
+  .c2-share .act#btnExport svg { width: 18px; height: 18px; }
+}
+@media (max-width: 640px) {
+  .ctrls { right: 0; }
+  .sp-row { margin-right: 168px; }
+}
+@media (max-width: 640px) {
+  /* sous la perle de teinte (bout du filet), au-dessus de la rangée des jantes */
+  .ctrls { bottom: 89px; }
+  .cart2 { padding: 3px; border-radius: 23px; }
+  .cart2 .act, .c2-share .act#btnExport { height: 40px; border-radius: 20px; }
+  .cart2 .act:not(#tFav), .c2-share .act#btnExport { width: 40px; }
+}
+@media (max-width: 640px) {
+  /* en vis-à-vis du nom de la teinte (au-dessus de la perle) : la rangée Famille / Finition reprend toute la largeur */
+  .ctrls { bottom: 171px; }
+  .sp-row { margin-right: 0; }
+}
+@media (max-width: 640px) {
+  /* posé sur le filet, juste avant la perle : ne gêne ni le nom (même sur deux lignes) ni Famille / Finition */
+  .ctrls { bottom: 131px; right: 38px; }
+}
+@media (max-width: 640px) {
+  /* téléphone : le cartouche prend la place de la perle, au bout du filet (la voiture montre déjà la teinte) */
+  .ctrls { right: 0; }
+  .spec .bead { visibility: hidden; }
+}
+
+/* ===== Métallisé lisible dans l'éventail : reflet vertical franc + paillettes fines (dégradés seulement) =====
+   Uni (--m: 0) : rien ne change. Métallisé (--m: 1) : bande claire le long de la lame et grain pointillé de 3 px. */
+.blade {
+  background:
+    linear-gradient(90deg, transparent 18%, rgb(255 255 255 / calc(var(--m) * .30)) 36%, rgb(255 255 255 / calc(var(--m) * .06)) 50%, transparent 58%) padding-box,
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / calc(var(--m) * .15)) 1px, transparent 1px) 0 0 / 3px 4px padding-box,
+    radial-gradient(120% 22px at 50% 0, rgb(255 255 255 / .22), rgb(255 255 255 / .06) 60%, transparent 100%) padding-box,
+    linear-gradient(90deg, rgb(255 255 255 / .10) 0, transparent 22%, transparent 62%, rgb(255 255 255 / .07) 74%, transparent 86%, rgb(0 0 0 / .14) 100%) padding-box,
+    linear-gradient(180deg, rgb(255 255 255 / .16) 0, rgb(255 255 255 / 0) 16px, transparent 28px,
+      rgb(0 0 0 / .08) calc(var(--fan-h) - var(--fan-tip)), rgb(0 0 0 / .28) calc(var(--fan-h) - var(--fan-tip) + 48px)) padding-box,
+    var(--c, #777) padding-box;
+}
+.blade.w0 {
+  background:
+    linear-gradient(90deg, transparent 16%, rgb(255 255 255 / calc(var(--m) * .34)) 34%, rgb(255 255 255 / calc(var(--m) * .07)) 50%, transparent 58%) padding-box,
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / calc(var(--m) * .17)) 1px, transparent 1px) 0 0 / 3px 4px padding-box,
+    radial-gradient(11px 3px at 50% 9px, rgb(255 255 255 / .85), rgb(255 255 255 / 0)) padding-box,
+    radial-gradient(120% 34px at 50% 0, rgb(255 255 255 / .30), rgb(255 255 255 / .06) 60%, transparent 100%) padding-box,
+    linear-gradient(90deg, rgb(255 255 255 / .12) 0, transparent 20%, transparent 64%, rgb(255 255 255 / .09) 74%, transparent 84%, rgb(0 0 0 / .16) 100%) padding-box,
+    linear-gradient(180deg, transparent 30px, rgb(0 0 0 / .06) calc(var(--fan-h) - var(--fan-tip)), rgb(0 0 0 / .26) calc(var(--fan-h) - var(--fan-tip) + 48px)) padding-box,
+    var(--c, #777) padding-box;
+}
+/* pastilles de laque (perle, vignettes) : même logique, un cran plus marqué qu'avant */
+.lq {
+  background:
+    linear-gradient(rgb(255 255 255 / .34), rgb(255 255 255 / .34)) top / 100% 1px no-repeat,
+    linear-gradient(118deg, transparent calc(var(--sp) - 7%), rgb(255 255 255 / calc(.22 + var(--m) * .12)) var(--sp), transparent calc(var(--sp) + 7%)),
+    linear-gradient(118deg, transparent calc(var(--sp) + 16%), rgb(255 255 255 / calc(var(--m) * .2)) calc(var(--sp) + 24%), transparent calc(var(--sp) + 32%)),
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / calc(var(--m) * .14)) 1px, transparent 1px) 0 0 / 3px 3px,
+    linear-gradient(180deg, rgb(255 255 255 / .05) 0, transparent 18%, transparent var(--dk), rgb(0 0 0 / .38) 100%),
+    var(--c, #777);
+}
+
+/* ===== Aucun favori : fenêtre d'invitation ===== */
+.nofav { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 16px; background: rgb(10 10 11 / .56); opacity: 0; transition: opacity var(--d-ui) var(--e-out); }
+.nofav[hidden] { display: none; }
+.nofav.show { opacity: 1; }
+.nofav-card { position: relative; width: min(360px, 100%); padding: 32px 56px 32px 28px; border-radius: 16px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2), 0 24px 48px rgb(0 0 0 / .4); }
+.nofav-card p { margin: 0; color: var(--text); font: 500 15px/22px var(--f-ui); letter-spacing: -1px; text-transform: uppercase; }
+.nofav-x { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 20px; background: transparent; color: var(--text); cursor: pointer; }
+.nofav-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.nofav-x:hover { background: rgba(255,255,255,.08); }
+.nofav-x:focus-visible { outline: 1px solid var(--text); outline-offset: -4px; }
+
+/* ===== Volet des favoris : titre, retour au configurateur, actions par vignette ===== */
+.nu-head h2#nuTitle { font: 300 32px/40px var(--f-ui); letter-spacing: -1px; text-transform: uppercase; }
+.nu-back { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px 0 16px; border: 0; border-radius: 22px;
+  background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: var(--text); cursor: pointer;
+  font: 500 13px/16px var(--f-ui); letter-spacing: -1px; text-transform: uppercase; }
+.nu-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.nu-back:hover { background: rgba(255,255,255,.1); }
+.nu-back:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
+.nu-cell { position: relative; min-width: 0; }
+.nu-cell[hidden] { display: none; }
+#nuPanel .nu-fav { display: none; }
+.nu-tile.is-cur .nu-thumb::after { content: none; }
+.nu-acts { position: absolute; z-index: 2; top: 14px; right: 14px; display: flex; gap: 8px; }
+.nu-act { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 18px;
+  background: rgb(10 10 11 / .72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); color: var(--text); cursor: pointer;
+  transition: background-color var(--d-micro) var(--e-out); }
+.nu-act svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nu-act:hover, .nu-act[aria-expanded="true"] { background: rgb(10 10 11 / .92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+.nu-act:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.tile-menu { position: fixed; right: auto; bottom: auto; width: 240px; z-index: 5; }
+@media (max-width: 640px) {
+  .nu-head h2#nuTitle { font-size: 20px; line-height: 28px; }
+  .nu-acts { top: 10px; right: 10px; gap: 6px; }
+  .nu-act { width: 32px; height: 32px; border-radius: 16px; }
+  .nu-act svg { width: 16px; height: 16px; }
+}
+/* Haricot « Favourite » : Gotham 500 place les capitales 1px trop haut dans leur ligne ; le cœur plein (tracé bas dans son carré) 1px trop bas */
+.cart2 .act .al, #tFav .tn { position: relative; top: 1px; }
+#tFav svg { translate: 0 -1px; }
+.nu-cell > .nu-tile { width: 100%; height: 100%; }
+#tileMenu { width: 264px; }
+@media (max-width: 640px) {
+  .nu-tools { flex-wrap: wrap; }
+  .nu-back { height: 40px; padding: 0 16px 0 12px; }
+  .nu-share { padding: 0 14px; }
+}
+/* ===== Haricots : Gotham place ses capitales ~1px trop haut dans la ligne → texte redescendu d'1px ===== */
+.xp-btn > span, .toast > span, .nu-back > span, .nu-share > span, .xp-meta b { position: relative; top: 1px; }
+.toast button { line-height: 42px; padding-top: 2px; }
+.xp-btn:not(.xp-ico) { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Aperçu : choix de la mise en page A / B */
+.xp-meta { align-items: center; }
+.xp-lay { display: inline-flex; gap: 2px; margin-left: 8px; padding: 2px; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.xp-lay button { width: 40px; height: 32px; border-radius: 16px; font: 500 13px/16px var(--f-ui); color: var(--muted); }
+.xp-lay button > span { position: relative; top: 1px; }
+.xp-lay button:hover { color: var(--text); }
+.xp-lay button[aria-pressed="true"] { background: #f4f2ee; color: #111113; }
+.xp-lay button:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .xp-meta b { display: none; }
+  .xp-lay { margin-left: 0; }
+  .xp-lay button { width: 34px; }
+}
+@media (max-width: 640px) {
+  .xp-bar { gap: 8px; padding: 0 10px; }
+  .xp-acts { gap: 6px; }
+  .xp-btn.xp-ico { width: 36px; height: 36px; }
+  .xp-btn.xp-ico svg { width: 18px; height: 18px; }
+  .xp-btn.pri { height: 36px; padding: 0 12px; }
+  .xp-lay button { width: 32px; height: 30px; }
+}

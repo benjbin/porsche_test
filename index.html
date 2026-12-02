@@ -8,7 +8,7 @@
 <meta name="description" content="SC 410 — the colour chart: solid and metallic colours, rendered on the car.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/gotham-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=t43">
+<link rel="stylesheet" href="styles.css?v=t58">
 </head>
 <body>
 
@@ -17,8 +17,9 @@
     <img class="shot" id="shotNext" alt="" draggable="false">
     <img class="shot rim" id="rimNext" alt="" draggable="false" hidden>
     <img class="shot rim" id="calNext" alt="" draggable="false" hidden>
+    <img class="shot rim" id="badgeNext" alt="" draggable="false" hidden>
     <div class="titles" aria-hidden="true"><div class="title" id="titleNext"></div></div>
-    <div class="wipe" id="wipe"><img class="shot" id="shotCur" alt="" draggable="false" fetchpriority="high"><img class="shot rim" id="rimCur" alt="" draggable="false" hidden><img class="shot rim" id="calCur" alt="" draggable="false" hidden></div>
+    <div class="wipe" id="wipe"><img class="shot" id="shotCur" alt="" draggable="false" fetchpriority="high"><img class="shot rim" id="rimCur" alt="" draggable="false" hidden><img class="shot rim" id="calCur" alt="" draggable="false" hidden><img class="shot rim" id="badgeCur" alt="" draggable="false" hidden></div>
     <div class="studio" aria-hidden="true"><i id="studioLight"></i></div>
     <div class="titles" aria-hidden="true"><div class="title" id="titleCur"></div></div>
     <div class="flash" aria-hidden="true"><i id="flashBand"></i></div>
@@ -33,10 +34,6 @@
 
 <header class="top">
   <div class="mark"></div>
-  <nav class="tools" aria-label="Colour chart">
-    <button class="tool" id="tSearch" type="button" aria-haspopup="dialog" aria-controls="nuPanel" aria-label="In a glimpse: search colours" title="In a glimpse ( / )"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="tl">In a glimpse</span><kbd>/</kbd></button>
-    <button class="tool" id="tFav" type="button" aria-haspopup="dialog" aria-controls="nuPanel" aria-label="Favourites (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="tn" id="tFavN">0</span></button>
-  </nav>
 </header>
 
 <section class="dock" id="dock" aria-label="Current colour">
@@ -74,8 +71,12 @@
         <button class="act" id="btnRims" type="button" aria-label="Wheels" aria-haspopup="menu" aria-controls="rimMenu" aria-expanded="false" title="Wheel colour"><i class="rim-ic" aria-hidden="true"></i><span class="al">Wheels</span></button>
         <div class="menu rim-menu" id="rimMenu" role="menu" aria-label="Wheel colour"></div>
       </div>
-      <button class="act" id="fav" type="button" aria-pressed="false" aria-label="Add to favourites" title="Favourite (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="al" id="favL">Favourite</span></button>
-      <div class="menu-wrap">
+      <div class="cart2" role="group" aria-label="Favourites and sharing">
+        <div class="c2-fav">
+          <button class="act" id="fav" type="button" aria-pressed="false" aria-label="Add to favourites" title="Favourite (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 17 10c0 5.6-7 10-7 10z"/><path class="plus" d="M20 1.5v5M17.5 4h5"/></svg><span class="al" id="favL">Favourite</span></button>
+          <button class="act c2-n" id="tFav" type="button" aria-haspopup="dialog" aria-controls="nuPanel" aria-label="Favourites (0)" title="My favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="tn" id="tFavN">0</span></button>
+        </div>
+        <div class="menu-wrap c2-share">
         <button class="act" id="btnExport" type="button" aria-label="Share" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v6h14v-6"/></svg><span class="al">Share</span></button>
         <div class="menu" id="menu">
           <button type="button" data-fmt="story"><i class="fmt" style="--fw:10px;--fh:18px" aria-hidden="true"></i><span>Story</span><small>9:16</small></button>
@@ -83,6 +84,7 @@
           <button type="button" data-fmt="wide"><i class="fmt" style="--fw:20px;--fh:12px" aria-hidden="true"></i><span>Landscape</span><small>16:9</small></button>
           <button type="button" data-fmt="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg><span>Copy link</span><small>URL</small></button>
         </div>
+      </div>
       </div>
     </div>
   </div>
@@ -107,20 +109,21 @@
 <!-- Le Nuancier : toutes les teintes, recherche, favoris -->
 <section class="panel nu" id="nuPanel" role="dialog" aria-modal="true" aria-labelledby="nuTitle">
   <div class="panel-head nu-head">
-    <h2 id="nuTitle">Colour chart</h2>
+    <h2 id="nuTitle">Rodin SC410 · My favourite configuration</h2>
     <button class="btn sq" id="closeNu" type="button" aria-label="Close the colour chart"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="nu-tools">
-      <label class="nu-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
-        <input id="q" type="search" placeholder="Reference, name or family" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Search colours: reference (7401), name or family" aria-controls="nuBody"></label>
-      <div class="nu-seg" role="group" aria-label="Filter">
-        <button type="button" id="segAll" aria-pressed="true">All <span class="mono" id="segAllN"></span></button>
-        <button type="button" id="segFav" aria-pressed="false">Favourites <span class="mono" id="segFavN">0</span></button>
-      </div>
+      <button class="nu-back" id="nuBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back to the configurator</span></button>
       <span class="nu-count mono" id="nuCount" aria-live="polite"></span>
-      <button class="nu-share" id="shareSel" type="button" hidden>Share selection</button>
+      <button class="nu-share" id="shareSel" type="button" hidden><span>Share selection</span></button>
     </div>
   </div>
   <div class="nu-body" id="nuBody"></div>
+  <div class="menu tile-menu" id="tileMenu" role="menu" aria-label="Share this configuration">
+    <button type="button" role="menuitem" data-fmt="story"><i class="fmt" style="--fw:10px;--fh:18px" aria-hidden="true"></i><span>Story</span><small>9:16</small></button>
+    <button type="button" role="menuitem" data-fmt="square"><i class="fmt" style="--fw:14px;--fh:14px" aria-hidden="true"></i><span>Square</span><small>1:1</small></button>
+    <button type="button" role="menuitem" data-fmt="wide"><i class="fmt" style="--fw:20px;--fh:12px" aria-hidden="true"></i><span>Landscape</span><small>16:9</small></button>
+    <button type="button" role="menuitem" data-fmt="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg><span>Copy link</span><small>URL</small></button>
+  </div>
 </section>
 
 <!-- Face à face (retiré de l'interface : aucun point d'entrée, voir COMPARE dans app.js) : 2 à 4 finalistes, trois modes, quatre décors, loupe, repères -->
@@ -157,8 +160,14 @@
   <p class="sr" id="cxLive" aria-live="polite"></p>
 </section>
 
+<div class="nofav" id="noFav" hidden>
+  <div class="nofav-card" role="dialog" aria-modal="true" aria-labelledby="noFavT">
+    <p id="noFavT">You've got no favorite configuration at that stage. Take a try!</p>
+    <button class="nofav-x" id="noFavX" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=t51"></script>
+<script type="module" src="app.js?v=t63"></script>
 </body>
 </html>
