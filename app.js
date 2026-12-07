@@ -331,6 +331,48 @@ const step = (dir) => nb(dest(), dir);
 const bgCache = new Map();     // code -> [r, g, b] : pixel en haut à gauche du rendu
 const floorCache = new Map();  // code -> [r, g, b] : sol (moyenne des dernières lignes du rendu)
 const bandCache = new Map();   // code -> fond derrière le titre (bande au-dessus du toit) : { avg, y, lo, hi, key }
+const tagCache = new Map();    // "code|largeur×hauteur" -> { col, veil } : couleur de l'accroche et voile derrière elle
+let tagCtx = null;
+// Fond réellement affiché derrière l'accroche : on lit le rendu courant (object-fit: cover) sous le texte
+function readTagBg(el) {
+  const t = document.querySelector(".mark .tag")?.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const nw = el.naturalWidth, nh = el.naturalHeight;
+  if (!t || !t.width || !r.width || !nw) return null;
+  const k = Math.max(r.width / nw, r.height / nh), ox = r.left + (r.width - nw * k) / 2, oy = r.top + (r.height - nh * k) / 2;
+  const x0 = clamp((t.left - ox) / k, 0, nw - 2), y0 = clamp((t.top - oy) / k, 0, nh - 2);
+  const x1 = clamp((t.right - ox) / k, x0 + 1, nw), y1 = clamp((t.bottom - oy) / k, y0 + 1, nh);
+  if (!tagCtx) tagCtx = Object.assign(document.createElement("canvas"), { width: 32, height: 8 }).getContext("2d", { willReadFrequently: true });
+  tagCtx.clearRect(0, 0, 32, 8);
+  tagCtx.drawImage(el, x0, y0, x1 - x0, y1 - y0, 0, 0, 32, 8);
+  const d = tagCtx.getImageData(0, 0, 32, 8).data;
+  let hi = 0, lo = 1, sum = 0;
+  for (let i = 0; i < 256; i++) { const v = relY([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]].map((q) => q / 255)); hi = Math.max(hi, v); lo = Math.min(lo, v); sum += v; }
+  return { y: sum / 256, hi, lo };
+}
+// Couleur : la teinte de la peinture en clair (ou en foncé sur fond clair). Si le fond ne permet pas 4,5:1 (3:1 sur son pixel
+// le plus défavorable), un voile local, sans flou, assombrit (ou éclaircit) juste ce qu'il faut derrière le texte.
+function tagStyle(hex, bg, lightUi) {
+  const [h, s] = hsl(hex), s2 = s < 0.08 ? 0 : clamp(s * 1.1, 0, 0.9);
+  const L = lightUi ? 0.22 : 0.84, col = hslToRgb(h, s2, L), yt = relY(col);
+  // voile noir (fond sombre) ou blanc (interface claire) d'opacité a : luminance du fond ≈ y·(1−a)^2,2 (noir) ou 1−(1−y)·(1−a)^2,2 (blanc)
+  const need = (y, ratio) => {
+    if (!lightUi) { const yMax = (yt + 0.05) / ratio - 0.05; return y <= yMax ? 0 : 1 - Math.pow(Math.max(yMax, 0.001) / y, 1 / 2.2); }
+    const yMin = ratio * (yt + 0.05) - 0.05; return y >= yMin ? 0 : 1 - Math.pow((1 - Math.min(yMin, 0.999)) / (1 - y), 1 / 2.2);
+  };
+  const veil = clamp(Math.max(need(bg.y, 4.9), need(lightUi ? bg.lo : bg.hi, 3.3)), 0, 0.7);
+  return { col: `hsl(${Math.round(h)} ${(s2 * 100).toFixed(1)}% ${(L * 100).toFixed(1)}%)`, veil: veil ? +(veil + 0.04).toFixed(2) : 0 };
+}
+function applyTag() {
+  const c = COLORS[idx], el = typeof shotCur !== "undefined" ? shotCur : null, lightUi = document.body.classList.contains("bg-light");
+  if (!c || !el || el.dataset.code !== c.code || !el.complete || !el.naturalWidth) return;
+  const key = `${c.code}|${innerWidth}x${innerHeight}|${lightUi ? 1 : 0}`;
+  let st = tagCache.get(key);
+  if (!st) { let bg = null; try { bg = readTagBg(el); } catch {} if (!bg) return; st = tagStyle(c.hex, bg, lightUi); tagCache.set(key, st); }
+  root.style.setProperty("--tag", st.col);
+  root.style.setProperty("--tag-veil", String(st.veil));
+  root.style.setProperty("--tag-veil-c", lightUi ? "255 255 255" : "8 8 9");
+}
+addEventListener("resize", () => { clearTimeout(applyTag._t); applyTag._t = setTimeout(applyTag, 150); });
 let bgCtx = null;
 function sampleBg(el, code) {
   if (bgCache.has(code)) return;
@@ -464,6 +506,7 @@ function setImg(el, c) {
       if (el.dataset.want !== url) return false;
       el.style.visibility = "";
       sampleBg(el, c.code);
+      if (el === shotCur) applyTag();
       return true;
     } finally {
       if (el._job === job) el._done = true;
@@ -856,6 +899,7 @@ function applyMeta() {
   const c = COLORS[idx];
   root.style.setProperty("--paint", c.hex);
   root.style.setProperty("--title", titleColor(c.hex, bandCache.get(c.code)));
+  applyTag();
   applyBg();
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", c.hex);
   document.title = `${isPantone(c) && !codeRedundant(c) ? `${dn(c)} · ${c.code}` : dn(c)} — SC 410`;
@@ -1818,7 +1862,7 @@ function removeTile(i) {
   toggleFav(c.code);
   nu.active = vis[at + 1] ?? vis[at - 1] ?? null;
   nuFilter();
-  if (!favs.size) $("nuBack")?.focus({ preventScroll: true });
+  if (!favs.size) $("closeNu")?.focus({ preventScroll: true });
   else nu.active && setActive(nu.active);
 }
 function pickTile(i) {
@@ -1850,7 +1894,6 @@ function wireNuancier() {
   });
   $("segAll")?.addEventListener("click", () => { if (nu.fav) { nu.fav = false; nu.active = null; nuFilter(); } });
   $("segFav")?.addEventListener("click", () => { if (!nu.fav) { nu.fav = true; nu.active = null; nuFilter(); } });
-  $("nuBack")?.addEventListener("click", () => closePanels());
   $("tileMenu")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-fmt]"); if (!b || b.disabled || tileFor == null) return;
     const c = COLORS[tileFor];
@@ -3155,8 +3198,7 @@ async function wordLogo(color) {
 }
 // Variante de mise en page des visuels : ?xp=b dans l'adresse (essai), sinon A
 // Deux mises en page proposées dans l'aperçu : A (logo en haut) et B (logo sous la voiture) ; le dernier choix est retenu
-const xpLayout = () => { const q = /[?&]xp=([ab])\b/.exec(location.search); if (q) return q[1];
-  try { return localStorage.getItem("atelier-xp") === "b" ? "b" : "a"; } catch { return "a"; } };
+const xpLayout = () => "a";   // mise en page unique : logo en haut (le choix A/B a été retiré)
 const DISPLAY_STACK = '"Gotham", "Archivo Expanded", "Archivo Expanded Fallback", "Helvetica Neue", Arial, sans-serif';
 const MONO_STACK = '"Gotham", "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif';
 const TITLE_FONT = (px, w = 400) => `${w} ${px}px ${DISPLAY_STACK}`;
@@ -3177,22 +3219,36 @@ async function exportImage(fmt, c = COLORS[idx], layout = xpLayout()) {
         document.fonts.load(TITLE_FONT(40, 200), c.name),
         document.fonts.load(TITLE_FONT(40, 600), "SC 410"),
         document.fonts.load(TITLE_FONT(40, 700), "SC410"),
+        document.fonts.load(TITLE_FONT(40, 300), "MY FAVOURITE CONFIGURATION OF THE"),
         document.fonts.load(`400 20px ${MONO_STACK}`, "rodin-cars.com"),
         document.fonts.load(`400 20px ${MONO_STACK}`, "Nº 0123456789 · ≈ #ABCDEF PANTONE"),
       ]).catch(() => {}),
     ]);
     // voiture entière : largeur cible selon le format, centrée ; le studio du rendu couvre toujours la toile
     const sc = bg.width / 3500, CAR = [553, 2178, 2956, 2938].map((v) => v * sc);
-    const frac = { story: 0.94, square: 0.84, wide: 0.70 }[fmt] || 0.8;
+    const frac = { story: 0.94, square: 0.78, wide: 0.56 }[fmt] || 0.8;
     const k = Math.max(frac * W / (CAR[2] - CAR[0]), W / bg.width, H / bg.height);
     const w = bg.width * k, h = bg.height * k;
     const ccx = (CAR[0] + CAR[2]) / 2 * k, ccy = (CAR[1] + CAR[3]) / 2 * k;
-    const cyT = { story: 0.55, square: 0.62, wide: 0.56 }[fmt] || 0.55;   // carré : voiture plus basse (le bas est libre)
-    const x = Math.round(Math.min(0, Math.max(W - w, W / 2 - ccx))), y = Math.round(Math.min(0, Math.max(H - h, H * cyT - ccy)));
+    // voiture placée juste sous le logo RODIN (le texte « My favourite configuration » vient dessous)
+    const m0 = Math.min(W, H), pad0 = Math.round(m0 * 0.074);
+    const wlW0 = Math.round(W * (fmt === "wide" ? 0.2 : 0.34)), wlH0 = Math.round(wlW0 * 69.92 / 423.2);
+    const carGap = Math.round(m0 * ({ story: 0.40, square: 0.07, wide: 0.07 }[fmt] || 0.07));
+    const x = Math.round(Math.min(0, Math.max(W - w, W / 2 - ccx))), y = Math.round(Math.min(0, pad0 + wlH0 + carGap - (CAR[1] + 80 * sc) * k));
     const out = Object.assign(document.createElement("canvas"), { width: W, height: H });
     const o = out.getContext("2d");
     o.imageSmoothingQuality = "high";
     o.drawImage(bg, x, y, w, h);
+    { const yb = Math.floor(y + h);                            // sol du studio prolongé (teinte moyenne du bas du rendu, raccord en fondu) si le rendu ne couvre plus le bas
+      if (yb < H) {
+        const t = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+        t.drawImage(bg, 0, bg.height * 0.97, bg.width, bg.height * 0.03, 0, 0, 1, 1);
+        const [fr, fg, fb] = t.getImageData(0, 0, 1, 1).data, fade = Math.round(Math.min(h * 0.08, 160));
+        const gr = o.createLinearGradient(0, yb - fade, 0, yb);
+        gr.addColorStop(0, `rgba(${fr},${fg},${fb},0)`); gr.addColorStop(1, `rgb(${fr},${fg},${fb})`);
+        o.fillStyle = gr; o.fillRect(0, yb - fade, W, fade);
+        o.fillStyle = `rgb(${fr},${fg},${fb})`; o.fillRect(0, yb, W, H - yb);
+      } }
     const layers = [];
     if (rim !== RIM0) {                                        // jantes : calque à la même géométrie que le rendu
       const ri = await loadImg(rimUrl(bg.width >= 3500 ? 3500 : 2000, rim)).catch(() => null);
@@ -3258,11 +3314,32 @@ async function exportImage(fmt, c = COLORS[idx], layout = xpLayout()) {
       o.font = TITLE_FONT(z, 700); LS(-0.007 * z); o.textAlign = "center"; o.fillStyle = INK;
       o.fillText("SC410", Math.round(W / 2), top + wH + g2 + zc); o.textAlign = "left";
     } else {
-      veil(0, H * 0.34, 0.28, 0);
+      veil(0, H * 0.3, 0.28, 0);
+      veil(H * 0.5, H, 0, 0.2);
       const lgY = pad;
       if (word) o.drawImage(word, Math.round((W - wlW) / 2), lgY, wlW, wlH);
-      const bT = lgY + wlH, bB = carTop0 - Math.round(m * 0.03);
-      drawModel(Math.round(bT + (bB - bT + msCap) / 2));
+      // sous la voiture : cœur puis « MY FAVOURITE / CONFIGURATION / OF THE SC410 », centrés entre la voiture et la signature
+      const carBot = y + CAR[3] * k, sigTop = H - pad - Math.round(sig * 0.72);
+      const LINES = [["MY FAVOURITE"], ["CONFIGURATION"], ["OF THE ", "SC410"]];
+      let z = Math.round(m * ({ story: 0.085, square: 0.07, wide: 0.046 }[fmt] || 0.07));
+      const lineW = (parts, zz) => parts.reduce((t, p, i) => { o.font = TITLE_FONT(zz, i === 1 ? 700 : 300); LS(-0.01 * zz); return t + o.measureText(p).width; }, 0);
+      const fitW = W - pad * 2;
+      while (z > 12 && Math.max(...LINES.map((l) => lineW(l, z))) > fitW) z -= 1;
+      const geom = (zz) => { const cap = Math.round(zz * 0.72), lh = Math.round(zz * 1.08), hs = Math.round(cap * 1.25), hg = Math.round(zz * 0.55);
+        return { cap, lh, hs, hg, h: hs + hg + cap + lh * (LINES.length - 1) }; };
+      let g = geom(z);
+      const room = sigTop - carBot - Math.round(m * (fmt === "wide" ? 0.14 : 0.08));
+      while (z > 12 && g.h > room) { z -= 1; g = geom(z); }
+      const top = Math.round(carBot + (sigTop - carBot - g.h) / 2);
+      // cœur plein (même dessin que l'icône des favoris)
+      { const hp = new Path2D("M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"), sk = g.hs / 16;
+        o.save(); o.translate(Math.round(W / 2 - 12 * sk), Math.round(top - 4 * sk)); o.scale(sk, sk); o.fillStyle = INK; o.fill(hp); o.restore(); }
+      o.fillStyle = INK; o.textAlign = "left";
+      LINES.forEach((parts, li) => {
+        const base = top + g.hs + g.hg + g.cap + li * g.lh;
+        let cx = Math.round((W - lineW(parts, z)) / 2);
+        parts.forEach((p, i) => { o.font = TITLE_FONT(z, i === 1 ? 700 : 300); LS(-0.01 * z); o.fillText(p, cx, base); cx += o.measureText(p).width; });
+      });
     }
     // signature : rodin-cars.com, Gotham Book, centrée en bas
     o.fillStyle = INK; o.textAlign = "center"; o.textBaseline = "alphabetic"; LS(-1);
@@ -3847,11 +3924,7 @@ async function openExportPreview(blob, name, c, fmt, layout = "a") {
   el.innerHTML = `<div class="xp-card xp-${fmt}">
       <div class="xp-img"><img alt="${lab} preview" src="${url}"></div>
       <div class="xp-bar">
-        <div class="xp-meta"><b>${lab}</b><small>${ratio}</small>
-          <div class="xp-lay" role="group" aria-label="Layout">
-            <button type="button" data-xp="lay" data-l="a" aria-pressed="${layout === "a"}" title="Logo on top"><span>A</span></button>
-            <button type="button" data-xp="lay" data-l="b" aria-pressed="${layout === "b"}" title="Logo under the car"><span>B</span></button>
-          </div></div>
+        <div class="xp-meta"><b>${lab}</b><small>${ratio}</small></div>
         <div class="xp-acts">
           ${SHARE_BTNS}
           <button type="button" class="xp-btn pri" data-xp="dl"><span>Download</span></button>
@@ -3865,14 +3938,6 @@ async function openExportPreview(blob, name, c, fmt, layout = "a") {
     if (!b) { if (!e.target.closest(".xp-card")) closeExportPreview(); return; }
     const act = b.dataset.xp;
     if (act === "close") return closeExportPreview();
-    if (act === "lay") {
-      if (b.dataset.l === layout) return;
-      try { localStorage.setItem("atelier-xp", b.dataset.l); } catch {}
-      el.querySelectorAll("[data-xp=lay]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      exportImage(fmt, c, b.dataset.l).then(() => $("xprev")?.querySelector(`[data-xp=lay][data-l=${b.dataset.l}]`)?.focus({ preventScroll: true }))
-        .catch(() => toast("Sharing failed"));
-      return;
-    }
     // Partage direct : la feuille de partage du système avec l'image (téléphone, Safari, Chrome récents) → Instagram, Facebook, Messages…
     if (canShare) {
       try { await navigator.share({ files: [file], title: `${dn(c)} — Rodin SC410` }); closeExportPreview(); }

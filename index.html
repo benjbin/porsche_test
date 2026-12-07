@@ -8,7 +8,7 @@
 <meta name="description" content="SC 410 — the colour chart: solid and metallic colours, rendered on the car.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/gotham-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=t58">
+<link rel="stylesheet" href="styles.css?v=t74">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
 <div class="crops" aria-hidden="true"></div>
 
 <header class="top">
-  <div class="mark"></div>
+  <div class="mark"><p class="tag"><span class="t1">Caution: fresh paint!</span><span class="t2">Your move. Make it yours.</span></p></div>
 </header>
 
 <section class="dock" id="dock" aria-label="Current colour">
@@ -112,7 +112,6 @@
     <h2 id="nuTitle">Rodin SC410 · My favourite configuration</h2>
     <button class="btn sq" id="closeNu" type="button" aria-label="Close the colour chart"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="nu-tools">
-      <button class="nu-back" id="nuBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back to the configurator</span></button>
       <span class="nu-count mono" id="nuCount" aria-live="polite"></span>
       <button class="nu-share" id="shareSel" type="button" hidden><span>Share selection</span></button>
     </div>
@@ -168,6 +167,6 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=t63"></script>
+<script type="module" src="app.js?v=t74"></script>
 </body>
 </html>

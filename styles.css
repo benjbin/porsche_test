@@ -306,7 +306,7 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
   letter-spacing: -1px; color: var(--text); font-feature-settings: "kern" 1, "liga" 1; font-variant-numeric: lining-nums tabular-nums;
   overflow-wrap: normal; }
 .sp-name .l1, .sp-name .l2 { display: block; }
-.sp-name .l2 { font-style: normal; font-weight: 200; letter-spacing: -1px; }
+.sp-name .l2 { font-style: normal; font-weight: 400; letter-spacing: -1px; }
 .sp-name .l2:empty { display: none; }
 /* Chaque mot dans une fente : la révélation monte de dessous (app.js) */
 .w { display: inline-block; vertical-align: top; overflow: hidden; padding: .1em .04em .16em; margin: -.1em -.04em -.16em; }
@@ -1054,9 +1054,9 @@ body.lit .studio i { opacity: 1; }
    la mention PANTONE est portée par la ligne mono (code de l'étiquette, carte, vignettes). */
 .sp-name.pt .l1, .sp-name.pt .l2 { display: inline; }
 .sp-name.pt .l2:not(:empty)::before { content: " "; }
-.sp-name.pt .l2 { font-style: normal; font-weight: 200; letter-spacing: -1px; }
+.sp-name.pt .l2 { font-style: normal; font-weight: 400; letter-spacing: -1px; }
 .nu-name b em { font-style: normal; font-weight: 300; letter-spacing: -1px; }
-em.sfx, .nu-name b em.sfx, .cx-vtxt h3 em.sfx { font-style: normal; font-weight: 200; }
+em.sfx, .nu-name b em.sfx, .cx-vtxt h3 em.sfx { font-style: normal; font-weight: inherit; }
 
 /* Ligne « Nº 001 ——— PANTONE » retirée : le nom de la teinte ouvre la fiche */
 .sp-n { display: none; }
@@ -1506,3 +1506,38 @@ body.bg-light .cart2 .act:hover { background: rgba(0,0,0,.06); }
   .xp-btn.pri { height: 36px; padding: 0 12px; }
   .xp-lay button { width: 32px; height: 30px; }
 }
+
+/* SHARE : icône posée sur la ligne de base du texte, contenu sur pixels entiers */
+@media (min-width: 641px) and (min-height: 501px) {
+  .c2-share .act#btnExport { gap: 9px; }
+  .c2-share .act#btnExport svg { width: 14px; height: 14px; stroke-width: 2; margin-left: -3px; translate: 0 -1px; }
+  .c2-share .act#btnExport:hover svg, .c2-share .act#btnExport[aria-expanded="true"] svg { translate: 0 -3px; }
+  .c2-share .act#btnExport .al { display: inline-block; min-width: 42px; }
+}
+/* Compteur de favoris : cœur + chiffre centrés optiquement entre le filet et le bord, largeur entière */
+@media (min-width: 641px) and (min-height: 501px) {
+  #tFav { padding: 0 15px 0 13px; }
+  #tFav .tn { display: inline-block; min-width: 9px; text-align: center; }
+}
+
+/* Jantes / étriers : numéros 01 / 07 retirés */
+.rb-ix { display: none !important; }
+
+/* Filet horizontal sous la barre du haut retiré (hauteur conservée) */
+.top { border-bottom-color: transparent; }
+
+/* Accroche en haut à gauche */
+.mark .tag { margin: 0; display: flex; flex-direction: column; gap: 2px; text-transform: uppercase; letter-spacing: -1px; }
+.mark .tag span { display: block; position: relative; top: 1px; white-space: nowrap; }
+.mark .tag .t1 { font: 500 38px/40px var(--f-ui); color: var(--tag, var(--text)); transition: color 400ms ease; }
+.mark .tag .t2 { font: 300 26px/28px var(--f-ui); color: var(--muted); }
+@media (max-width: 640px), (max-height: 500px) and (orientation: landscape) {
+  .mark .tag { gap: 2px; }
+  .mark .tag .t1, .mark .tag .t2 { font-size: 18px; line-height: 22px; }
+  .mark .tag .t1 { font-size: 24px; line-height: 26px; }
+}
+/* Voile local derrière l'accroche : opacité calculée par teinte (0 quand le fond suffit), dégradé sans flou */
+.mark { position: relative; }
+.mark::before { content: ""; position: absolute; z-index: -1; left: -120px; right: -160px; top: -60px; bottom: -60px; pointer-events: none;
+  background: radial-gradient(ellipse farthest-side at 45% 50%, rgb(var(--tag-veil-c, 8 8 9) / var(--tag-veil, 0)) 62%, rgb(var(--tag-veil-c, 8 8 9) / 0));
+  transition: opacity 400ms ease; }
