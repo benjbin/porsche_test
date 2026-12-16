@@ -1456,7 +1456,10 @@ body.bg-light .cart2 .act:hover { background: rgba(0,0,0,.06); }
 .nofav-x:focus-visible { outline: 1px solid var(--text); outline-offset: -4px; }
 
 /* ===== Volet des favoris : titre, retour au configurateur, actions par vignette ===== */
-.nu-head h2#nuTitle { font: 300 32px/40px var(--f-ui); letter-spacing: -1px; text-transform: uppercase; }
+/* Titre des favoris : comme les titres de rodincars.neokrome.com (« We exist for the driver », « Not from nowhere ») —
+   Gotham 700, clamp(24px, 2,35vw, 32px), interligne 1,15, -1px ; taille arrondie au pixel entier */
+.nu-head h2#nuTitle { font: 700 32px/1.15 var(--f-ui); font-size: clamp(24px, 2.35vw, 32px); font-size: round(clamp(24px, 2.35vw, 32px), 1px);
+  line-height: round(1.15em, 1px); letter-spacing: -1px; text-transform: uppercase; }
 .nu-back { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px 0 16px; border: 0; border-radius: 22px;
   background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: var(--text); cursor: pointer;
   font: 500 13px/16px var(--f-ui); letter-spacing: -1px; text-transform: uppercase; }
@@ -1476,7 +1479,7 @@ body.bg-light .cart2 .act:hover { background: rgba(0,0,0,.06); }
 .nu-act:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .tile-menu { position: fixed; right: auto; bottom: auto; width: 240px; z-index: 5; }
 @media (max-width: 640px) {
-  .nu-head h2#nuTitle { font-size: 20px; line-height: 28px; }
+  .nu-head h2#nuTitle { font-size: 24px; line-height: 28px; }
   .nu-acts { top: 10px; right: 10px; gap: 6px; }
   .nu-act { width: 32px; height: 32px; border-radius: 16px; }
   .nu-act svg { width: 16px; height: 16px; }
