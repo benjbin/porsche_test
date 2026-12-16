@@ -869,7 +869,7 @@ function wireStudio() {
 
 function updateFav() {
   if (!COLORS.length) return;
-  const n = favs.size, fav = favs.has(COLORS[idx].code), b = $("fav");
+  const n = favList.length, fav = favHere(), b = $("fav");
   if (b) {
     b.setAttribute("aria-pressed", String(fav));
     b.setAttribute("aria-label", (fav ? "Remove from favourites" : "Add to favourites") + (n ? ` (${plural(n, "favourite")})` : ""));
@@ -1703,7 +1703,7 @@ function buildNuancier() {
     for (let i = famStart[k]; i < famStart[k] + famCount[k]; i++) {
       const c = COLORS[i];
       html += `<div class="nu-cell"><button class="nu-tile" type="button" id="nu-${cid(c)}" data-i="${i}" tabindex="-1" style="--c:${c.hex};--metal:${metal(c)}">` +
-        `<span class="nu-thumb lq"><img src="${thumbUrl(c)}" alt="" width="640" height="256" loading="lazy" decoding="async"><span class="nu-fav">${HEART}</span></span>` +
+        `<span class="nu-thumb lq"><img src="${thumbUrl(c)}" alt="" width="640" height="256" loading="lazy" decoding="async">${THUMB_LAYERS}<span class="nu-fav">${HEART}</span></span>` +
         `<span class="nu-name"><i class="lq" aria-hidden="true"></i><b>${nameHTML(c.name)}</b></span><span class="mono">${esc(tagOf(c))}</span></button>` +
         `<div class="nu-acts"><button class="nu-act" type="button" data-tact="share" data-i="${i}" aria-haspopup="menu" aria-controls="tileMenu" aria-expanded="false" aria-label="Share ${esc(dn(c))}" title="Share">${ICON_SHARE}</button>` +
         `<button class="nu-act" type="button" data-tact="del" data-i="${i}" aria-label="Remove ${esc(dn(c))} from favourites" title="Remove">${ICON_DEL}</button></div></div>`;
@@ -1718,6 +1718,23 @@ function buildNuancier() {
   nuBody.querySelectorAll(".nu-sec").forEach((s) => (nu.secs[s.dataset.f] = s));
   COLORS.forEach((c) => updateTileFav(c.code));
 }
+// Calques posés sur la miniature (recadrage de img/1200 : x 160–1040, y 690–1042, cf. build/gen3.py)
+const THUMB_LAYERS = `<img class="nu-l" data-l="rim" alt="" hidden decoding="async"><img class="nu-l" data-l="cal" alt="" hidden decoding="async"><img class="nu-l" data-l="bdg" alt="" hidden decoding="async">`;
+function setLayer(im, url) {
+  if (!im) return;
+  if (!url) { im.hidden = true; im.removeAttribute("src"); return; }
+  if (im.getAttribute("src") !== url) im.src = url;
+  im.hidden = false;
+}
+// Vignette : la configuration donnée (favori) ou la configuration courante (ce qu'on obtient en cliquant)
+function thumbCfg(t, f = { rim, cal }) {
+  if (!t) return;
+  const th = t.querySelector(".nu-thumb");
+  setLayer(th?.querySelector('[data-l="rim"]'), f.rim !== RIM0 ? rimUrl(1200, f.rim) : "");
+  setLayer(th?.querySelector('[data-l="cal"]'), f.cal !== CAL0 ? calUrl(1200, f.cal) : "");
+  setLayer(th?.querySelector('[data-l="bdg"]'), badgeUrl(1200));
+}
+const refreshThumbs = () => { nu.tiles.forEach((t) => thumbCfg(t)); if (isOpen("nuPanel") && nu.fav) nuFilter(); };
 // Recherche : nom, code, début d'hex, famille FR/EN (≥ 3 caractères)
 function matcher(raw) {
   const q = norm(raw.trim());
@@ -1734,13 +1751,49 @@ function matcher(raw) {
     (rq && (squash(heroName(c.name)).startsWith(rq) || squash(c.code).startsWith(rq))) ||
     (hq.length >= 2 && c.hex.slice(1).toLowerCase().startsWith(hq)) || famQ.has(c.family) || (fin != null && metal(c) === fin);
 }
-const visibleTiles = () => nu.tiles.filter((t) => !t.hidden);
+const visibleTiles = () => (nu.fav ? nu.ftiles ?? [] : nu.tiles).filter((t) => !t.hidden);
 
+const rimName = (id) => RIMS.find((r) => r.id === id)?.name ?? "";
+const calName = (id) => CALS.find((x) => x.id === id)?.name ?? "";
+const cfgLabel = (f) => `${rimName(f.rim)} wheels · ${calName(f.cal)} calipers`;
+// Favoris : une carte par configuration, rangées par famille puis dans l'ordre du nuancier
+function renderFavs(m) {
+  let box = $("nuFavs");
+  if (!box) { box = document.createElement("div"); box.id = "nuFavs"; box.className = "nu-favs"; nuBody.prepend(box); }
+  box.hidden = !nu.fav;
+  nu.ftiles = [];
+  if (!nu.fav) { box.innerHTML = ""; return 0; }
+  const list = favList.map((f, o) => ({ f, o, i: codeIndex.get(ckey(f.code)) }))
+    .filter((e) => e.i != null && (!m || m(COLORS[e.i])))
+    .sort((a, b) => a.i - b.i || a.o - b.o);
+  const curK = COLORS[idx] ? favKey({ code: COLORS[idx].code, rim, cal }) : "";
+  let html = "";
+  FAMILIES.forEach(([k, label]) => {
+    const l = list.filter((e) => COLORS[e.i].family === k);
+    if (!l.length) return;
+    html += `<section class="nu-sec" aria-labelledby="nfh-${k}"><h3 id="nfh-${k}">${label}<small class="mono">${l.length}</small></h3><div class="nu-grid">`;
+    l.forEach(({ f, i }) => {
+      const c = COLORS[i], key = esc(favKey(f)), cur = favKey(f) === curK, lab = `${spoken(c)}, ${cfgLabel(f)}`;
+      html += `<div class="nu-cell"><button class="nu-tile nu-ft is-fav${cur ? " is-cur" : ""}" type="button" data-i="${i}" data-k="${key}" tabindex="-1"${cur ? ' aria-current="true"' : ""} aria-label="${esc(lab)}" style="--c:${c.hex};--metal:${metal(c)}">` +
+        `<span class="nu-thumb lq"><img src="${thumbUrl(c)}" alt="" width="640" height="256" decoding="async">${THUMB_LAYERS}<span class="nu-fav">${HEART}</span></span>` +
+        `<span class="nu-name"><i class="lq" aria-hidden="true"></i><b>${nameHTML(c.name)}</b></span><span class="mono">${esc(tagOf(c))}</span>` +
+        `<span class="nu-cfg">${esc(cfgLabel(f))}</span></button>` +
+        `<div class="nu-acts"><button class="nu-act" type="button" data-tact="share" data-i="${i}" data-k="${key}" aria-haspopup="menu" aria-controls="tileMenu" aria-expanded="false" aria-label="Share ${esc(lab)}" title="Share">${ICON_SHARE}</button>` +
+        `<button class="nu-act" type="button" data-tact="del" data-i="${i}" data-k="${key}" aria-label="Remove ${esc(lab)} from favourites" title="Remove">${ICON_DEL}</button></div></div>`;
+    });
+    html += `</div></section>`;
+  });
+  box.innerHTML = html;
+  box.querySelectorAll(".nu-tile").forEach((t) => { nu.ftiles.push(t); thumbCfg(t, favByKey(t.dataset.k)); });
+  return list.length;
+}
 function nuFilter() {
   const m = matcher(nu.q), inFam = {};
   let n = 0;
+  const prevK = nu.active?.dataset.k;
+  if (nu.active && !nu.active.isConnected) nu.active = null;
   COLORS.forEach((c, i) => {
-    const on = (!nu.fav || favs.has(c.code)) && (!m || m(c)), t = nu.tiles[i];
+    const on = !nu.fav && (!m || m(c)), t = nu.tiles[i];
     if (t.hidden === on) { t.hidden = !on; t.parentElement.hidden = !on; }
     if (on) { n++; inFam[c.family] = (inFam[c.family] ?? 0) + 1; }
   });
@@ -1749,12 +1802,19 @@ function nuFilter() {
     s.hidden = !k;
     s.querySelector("small").textContent = String(k);
   }
+  const nf = renderFavs(m);
+  if (nu.fav) {
+    n = nf;
+    if (prevK != null) nu.active = nu.ftiles.find((t) => t.dataset.k === prevK) ?? nu.active;
+    if (nu.active && !nu.active.isConnected) nu.active = null;
+  }
   $("segAll")?.setAttribute("aria-pressed", String(!nu.fav));
   $("segFav")?.setAttribute("aria-pressed", String(nu.fav));
-  if (n !== nu.n) { nu.n = n; const ct = $("nuCount"); if (ct) ct.textContent = plural(n, "colour"); }
-  const sh = $("shareSel"); if (sh) sh.hidden = !(nu.fav && favs.size > 0);
-  const tt = $("nuTitle"); if (tt) tt.textContent = `Rodin SC410 · My favourite configuration${favs.size > 1 ? "s" : ""}`;
-  const cs = $("cmpSel"); if (cs) cs.hidden = !COMPARE || !(nu.fav && favs.size > 0);
+  const cl = plural(n, nu.fav ? "configuration" : "colour");
+  if (cl !== nu.cl) { nu.cl = cl; nu.n = n; const ct = $("nuCount"); if (ct) ct.textContent = cl; }
+  const sh = $("shareSel"); if (sh) sh.hidden = !(nu.fav && favList.length > 0);
+  const tt = $("nuTitle"); if (tt) tt.textContent = `Rodin SC410 · My favourite configuration${favList.length > 1 ? "s" : ""}`;
+  const cs = $("cmpSel"); if (cs) cs.hidden = !COMPARE || !(nu.fav && favList.length > 0);
   const em = $("nuEmpty");
   if (em) {
     em.hidden = n > 0;
@@ -1766,7 +1826,7 @@ function nuFilter() {
     } else em.textContent = "";
   }
   if (!nu.active || nu.active.hidden) {
-    const cur = nu.tiles[dest()];
+    const cur = nu.fav ? nu.ftiles.find((t) => t.classList.contains("is-cur")) : nu.tiles[dest()];
     setActive(cur && !cur.hidden ? cur : visibleTiles()[0] ?? null, false);
   }
 }
@@ -1791,7 +1851,7 @@ function updateTileFav(code) {
   const i = codeIndex.get(ckey(code));
   if (i == null) return;
   const c = COLORS[i], t = nu.tiles[i], b = fan.blades[i];
-  if (t) { t.classList.toggle("is-fav", favs.has(c.code)); t.setAttribute("aria-label", tileLabel(c)); }
+  if (t) { t.classList.toggle("is-fav", favs.has(c.code)); t.setAttribute("aria-label", tileLabel(c)); thumbCfg(t); }
   if (b) b.setAttribute("aria-label", bladeLabel(c));
 }
 // Ligne suivante / précédente de la grille (toutes familles confondues), tuile la plus proche en x
@@ -1834,10 +1894,11 @@ function openNuancier({ fav = true, focus = "tile", opener = document.activeElem
 // Vignette des favoris : partager (même menu que « Share ») ou retirer
 let tileFor = null, tileBtn = null;
 const tileMenuOpen = () => !!$("tileMenu")?.classList.contains("open");
+let tileCfgFor = null;
 function openTileMenu(btn, i, kb) {
   const m = $("tileMenu"); if (!m) return;
   closeTileMenu(false);
-  tileFor = i; tileBtn = btn;
+  tileFor = i; tileBtn = btn; tileCfgFor = btn.dataset.k ? favByKey(btn.dataset.k) : null;
   btn.setAttribute("aria-expanded", "true");
   btn.closest(".nu-cell")?.scrollIntoView({ block: "nearest" });
   const r = btn.getBoundingClientRect(), w = 240;
@@ -1855,17 +1916,24 @@ function closeTileMenu(restore = true) {
   tileFor = null;
   return true;
 }
-function removeTile(i) {
-  const c = COLORS[i]; if (!favs.has(c.code)) return;
+function removeTile(k) {
+  const j = favList.findIndex((f) => favKey(f) === k); if (j < 0) return;
   closeTileMenu(false);
-  const vis = visibleTiles(), at = vis.indexOf(nu.tiles[i]);
-  toggleFav(c.code);
-  nu.active = vis[at + 1] ?? vis[at - 1] ?? null;
+  const vis = visibleTiles(), at = vis.findIndex((t) => t.dataset.k === k);
+  const nextK = (vis[at + 1] ?? vis[at - 1])?.dataset.k;
+  const code = favList[j].code;
+  favList.splice(j, 1);
+  saveFavs(); updateFav(); updateTileFav(code);
+  toast("Removed from favourites");
+  nu.active = null;
   nuFilter();
-  if (!favs.size) $("closeNu")?.focus({ preventScroll: true });
-  else nu.active && setActive(nu.active);
+  const n = nu.ftiles.find((t) => t.dataset.k === nextK);
+  if (!favList.length) $("closeNu")?.focus({ preventScroll: true });
+  else if (n) setActive(n);
 }
-function pickTile(i) {
+function pickTile(i, k) {
+  const f = k ? favByKey(k) : null;
+  if (f) { if (f.rim !== rim) setRim(f.rim, { announce: false }); if (f.cal !== cal) setCal(f.cal, { announce: false }); }
   closePanels();
   if (i === dest()) centreFan(i);
   else goTo(i, D.paint);
@@ -1885,7 +1953,7 @@ function wireNuancier() {
       e.preventDefault();
       flushQuery();
       const v = visibleTiles();
-      if (v.length) pickTile(+(nu.q.trim() || !nu.active ? v[0] : nu.active).dataset.i);
+      if (v.length) { const t = nu.q.trim() || !nu.active ? v[0] : nu.active; pickTile(+t.dataset.i, t.dataset.k); }
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       flushQuery();
@@ -1896,10 +1964,10 @@ function wireNuancier() {
   $("segFav")?.addEventListener("click", () => { if (!nu.fav) { nu.fav = true; nu.active = null; nuFilter(); } });
   $("tileMenu")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-fmt]"); if (!b || b.disabled || tileFor == null) return;
-    const c = COLORS[tileFor];
+    const c = COLORS[tileFor], f = tileCfgFor;
     closeTileMenu(false);
     if (b.dataset.fmt === "share") return void share(c);
-    exportImage(b.dataset.fmt, c).catch(() => toast("Sharing failed"));
+    exportImage(b.dataset.fmt, c, xpLayout(), f ? { rim: f.rim, cal: f.cal } : { rim, cal }).catch(() => toast("Sharing failed"));
   });
   $("nuPanel")?.addEventListener("pointerdown", (e) => { if (tileMenuOpen() && !e.target.closest("#tileMenu, [data-tact=share]")) closeTileMenu(false); });
   nuBody.addEventListener("scroll", () => tileMenuOpen() && closeTileMenu(false), { passive: true });
@@ -1909,7 +1977,7 @@ function wireNuancier() {
       e.stopPropagation();
       const i = +ta.dataset.i;
       if (ta.dataset.tact === "share") { tileMenuOpen() && tileFor === i ? closeTileMenu(false) : openTileMenu(ta, i, e.detail === 0); }
-      else removeTile(i);
+      else removeTile(ta.dataset.k);
       return;
     }
     const act = e.target.closest("[data-act]");
@@ -1920,7 +1988,7 @@ function wireNuancier() {
       return;
     }
     const t = e.target.closest(".nu-tile");
-    if (t) pickTile(+t.dataset.i);
+    if (t) pickTile(+t.dataset.i, t.dataset.k);
   });
   nuBody.addEventListener("focusin", (e) => { const t = e.target.closest?.(".nu-tile"); if (t && t !== nu.active) setActive(t, false); });
   nuBody.addEventListener("keydown", (e) => {
@@ -1938,7 +2006,7 @@ function wireNuancier() {
         break;
       case "Home": n = vis[0]; break;
       case "End": n = vis[vis.length - 1]; break;
-      case "f": case "F": e.preventDefault(); if (!e.repeat) toggleFav(COLORS[+t.dataset.i].code); return;
+      case "f": case "F": e.preventDefault(); if (!e.repeat) { if (t.dataset.k) removeTile(t.dataset.k); else toggleFav(COLORS[+t.dataset.i].code); } return;
       case "g": case "G": e.preventDefault(); closePanels(); return;
       case "/": e.preventDefault(); qEl?.focus({ preventScroll: true }); qEl?.select(); return;
       default: return;
@@ -1956,7 +2024,7 @@ function openLpMenu(el) {
   if (!lpMenu) return;
   const i = +el.dataset.i, c = COLORS[i];
   lpFor = i;
-  const fav = favs.has(c.code);
+  const fav = favFind(c.code) >= 0;
   lpMenu.innerHTML =
     `<div class="lp-head"><i class="lq" style="--c:${c.hex};--metal:${metal(c)}"></i><span>${esc(dn(c))}</span></div>` +
     `<button type="button" role="menuitem" data-a="fav">${HEART}<span>${fav ? "Remove from favourites" : "Add to favourites"}</span></button>` +
@@ -2089,10 +2157,42 @@ async function copyText(text) {
 
 /* ---------- Favoris ---------- */
 
-const favs = new Set((() => {
-  try { const v = JSON.parse(localStorage.getItem("atelier-favs") || "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
-})());
-function saveFavs() { try { localStorage.setItem("atelier-favs", JSON.stringify([...favs])); } catch {} }
+// Favoris : une liste de configurations { code, rim, cal } — une même teinte peut revenir avec d'autres
+// jantes ou étriers. `favs` (teintes présentes) en est dérivé pour les marques du nuancier et de l'éventail.
+const favList = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem("atelier-favs2") || "null");
+    if (Array.isArray(v)) return v.filter((f) => f && typeof f.code === "string").map((f) => ({ code: f.code, rim: f.rim, cal: f.cal }));
+    // Ancien format : teintes seules (+ jantes / étriers enregistrés à part, s'il y en a)
+    const old = JSON.parse(localStorage.getItem("atelier-favs") || "[]");
+    const cfg = JSON.parse(localStorage.getItem("atelier-favcfg") || "{}") || {};
+    return Array.isArray(old) ? old.filter((c) => typeof c === "string").map((c) => ({ code: c, rim: cfg[c]?.rim, cal: cfg[c]?.cal })) : [];
+  } catch { return []; }
+})();
+const favs = new Set();
+const favKey = (f) => `${f.code}|${f.rim}|${f.cal}`;
+function syncFavs() { favs.clear(); favList.forEach((f) => favs.add(f.code)); }
+syncFavs();
+function saveFavs() {
+  syncFavs();
+  try { localStorage.setItem("atelier-favs2", JSON.stringify(favList)); } catch {}
+}
+// Au démarrage (RIMS / CALS connus) : jantes / étriers manquants → configuration par défaut, doublons retirés
+function fixFavs() {
+  const seen = new Set();
+  for (let j = favList.length - 1; j >= 0; j--) {
+    const f = favList[j];
+    if (!RIMS.some((r) => r.id === f.rim)) f.rim = RIM0;
+    if (!CALS.some((x) => x.id === f.cal)) f.cal = CAL_DEF;
+  }
+  const out = favList.filter((f) => { const k = favKey(f); if (seen.has(k)) return false; seen.add(k); return true; });
+  favList.length = 0; favList.push(...out);
+  saveFavs();
+}
+const favFind = (code, r = rim, c = cal) => favList.findIndex((f) => f.code === code && f.rim === r && f.cal === c);
+const favByKey = (k) => favList.find((f) => favKey(f) === k) ?? null;
+// La teinte courante est-elle en favori AVEC les jantes et étriers affichés ?
+const favHere = (code = COLORS[idx].code) => favFind(code) >= 0;
 let pulseT = 0;
 function pulseFav() {
   const b = $("fav");
@@ -2103,16 +2203,18 @@ function pulseFav() {
   clearTimeout(pulseT);
   pulseT = setTimeout(() => b.classList.remove("fav-pulse"), 420);
 }
+// Ajoute / retire la configuration affichée (teinte + jantes + étriers courants)
 function toggleFav(code = COLORS[idx].code) {
-  const had = favs.has(code);
-  if (had) favs.delete(code); else favs.add(code);
+  const j = favFind(code), had = j >= 0;
+  if (had) favList.splice(j, 1); else favList.push({ code, rim, cal });
   saveFavs();
+  if (isOpen("nuPanel") && nu.fav) nuFilter();
   updateFav();
   updateTileFav(code);
   // Nuancier filtré sur les favoris : une teinte retirée reste visible (cœur vide) jusqu'au prochain filtre
   if (!had) {
     if (code === COLORS[idx].code) pulseFav();
-    toast(`Added to favourites · ${favs.size}`, isOpen("nuPanel") ? {} : { action: { label: "View", run: showFavs } });
+    toast(`Added to favourites · ${favList.length}`, isOpen("nuPanel") ? {} : { action: { label: "View", run: showFavs } });
   } else toast("Removed from favourites");
 }
 // Aucun favori : petite fenêtre d'invitation au lieu du volet vide
@@ -2137,7 +2239,8 @@ function offerSelection(list) {
       label: "Add",
       run: () => {
         let added = 0;
-        codes.forEach((c) => { if (!favs.has(c)) { favs.add(c); added++; updateTileFav(c); } });
+        codes.forEach((c) => { if (!favs.has(c)) { favList.push({ code: c, rim: RIM0, cal: CAL_DEF }); added++; } });
+        saveFavs(); codes.forEach(updateTileFav);
         saveFavs(); updateFav();
         if (isOpen("nuPanel")) nuFilter();
         toast(added ? `${added} added to favourites` : "Already in your favourites",
@@ -2637,7 +2740,7 @@ function cxShowWinner() {
   if (i == null) return;
   const code = COLORS[i].code;
   closePanels();
-  if (!favs.has(code)) toggleFav(code);
+  if (favFind(code) < 0) toggleFav(code);
   if (i === dest()) centreFan(i);
   else goTo(i, D.paint);
 }
@@ -3205,7 +3308,8 @@ const TITLE_FONT = (px, w = 400) => `${w} ${px}px ${DISPLAY_STACK}`;
 let exporting = false;
 function setMenuDisabled(on) { $("menu")?.querySelectorAll("button").forEach((b) => (b.disabled = on)); }
 
-async function exportImage(fmt, c = COLORS[idx], layout = xpLayout()) {
+async function exportImage(fmt, c = COLORS[idx], layout = xpLayout(), cfg = { rim, cal }) {
+  const { rim: xRim, cal: xCal } = cfg;
   if (exporting || !FORMATS[fmt]) return;
   exporting = true;
   setMenuDisabled(true);
@@ -3250,12 +3354,12 @@ async function exportImage(fmt, c = COLORS[idx], layout = xpLayout()) {
         o.fillStyle = `rgb(${fr},${fg},${fb})`; o.fillRect(0, yb, W, H - yb);
       } }
     const layers = [];
-    if (rim !== RIM0) {                                        // jantes : calque à la même géométrie que le rendu
-      const ri = await loadImg(rimUrl(bg.width >= 3500 ? 3500 : 2000, rim)).catch(() => null);
+    if (xRim !== RIM0) {                                       // jantes : calque à la même géométrie que le rendu
+      const ri = await loadImg(rimUrl(bg.width >= 3500 ? 3500 : 2000, xRim)).catch(() => null);
       if (ri) { o.drawImage(ri, x, y, w, h); layers.push(ri); }
     }
-    if (cal !== CAL0) {                                        // étriers : au-dessus des jantes
-      const ci = await loadImg(calUrl(bg.width >= 3500 ? 3500 : 2000, cal)).catch(() => null);
+    if (xCal !== CAL0) {                                       // étriers : au-dessus des jantes
+      const ci = await loadImg(calUrl(bg.width >= 3500 ? 3500 : 2000, xCal)).catch(() => null);
       if (ci) { o.drawImage(ci, x, y, w, h); layers.push(ci); }
     }
     {                                                          // R du cache en or : au-dessus de tout
@@ -3471,7 +3575,7 @@ function wire() {
   wired = true;
   const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
   on("fav", () => toggleFav());
-  on("tFav", () => favs.size ? openNuancier({ fav: true, opener: $("tFav") }) : openNoFav());
+  on("tFav", () => favList.length ? openNuancier({ fav: true, opener: $("tFav") }) : openNoFav());
   on("noFavX", closeNoFav);
   $("noFav")?.addEventListener("click", (e) => { if (e.target.id === "noFav") closeNoFav(); });
   on("closeNu", closePanels);
@@ -3531,8 +3635,8 @@ async function start(data) {
     .map((c) => ({ ...c, code: c.code.trim(), name: String(c.name).trim(), family: famKey(c.family) })));
   if (!COLORS.length) throw new Error("colors.json vide");
   { const have = new Set(COLORS.map((c) => c.code)); let gone = 0;          // favoris de teintes retirées du nuancier
-    for (const k of [...favs]) if (!have.has(k)) { favs.delete(k); gone++; }
-    if (gone) saveFavs(); }
+    for (let j = favList.length - 1; j >= 0; j--) if (!have.has(favList[j].code)) { favList.splice(j, 1); gone++; }
+    fixFavs(); }
   codeIndex.clear();
   famStart = {}; famCount = {};
   COLORS.forEach((c, i) => {
@@ -3541,7 +3645,8 @@ async function start(data) {
     famCount[c.family] = (famCount[c.family] ?? 0) + 1;
   });
   // Favoris d'une ancienne liste de teintes : ignorés (en mémoire seulement) s'ils n'existent plus
-  [...favs].forEach((code) => { if (!codeIndex.has(ckey(code))) favs.delete(code); });
+  for (let j = favList.length - 1; j >= 0; j--) if (!codeIndex.has(ckey(favList[j].code))) favList.splice(j, 1);
+  syncFavs();
   const allN = $("segAllN"); if (allN) allN.textContent = String(COLORS.length);
 
   measure();
@@ -3694,6 +3799,7 @@ function setRim(id, { announce = true } = {}) {
   try { localStorage.setItem("atelier-rim2", id); } catch {}
   syncRimUi(); optPulse("rim", id);
   rimFor(shotCur, $("rimCur")); rimFor(shotNext, $("rimNext"));
+  refreshThumbs(); updateFav();
   if (announce) toast(`${RIMS.find((r) => r.id === id).name} wheels`);
 }
 function syncRimUi() {
@@ -3804,6 +3910,7 @@ function setCal(id, { announce = true } = {}) {
   try { localStorage.setItem("atelier-cal2", id); } catch {}
   syncCalUi(); optPulse("cal", id);
   calFor(shotCur, $("calCur")); calFor(shotNext, $("calNext"));
+  refreshThumbs(); updateFav();
   if (announce) toast(`${CALS.find((c) => c.id === id).name} calipers`);
 }
 function syncCalUi() {

@@ -566,6 +566,9 @@ body.intro .fan { animation: intro-fade 400ms var(--e-out) 300ms both; }   /* le
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
   transition: translate var(--d-ui) var(--e-out), box-shadow var(--d-micro) var(--e-out); }
 .nu-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Jantes / étriers / badge du favori : calques img/1200 recadrés comme la miniature (x 160–1040, y 690–1042 sur 1200×1714) */
+.nu-thumb img.nu-l { inset: auto; left: -18.1818%; top: -196.0227%; width: 136.3636%; height: 486.9318%; object-fit: fill; pointer-events: none; }
+.nu-thumb img.nu-l[hidden] { display: none; }
 .nu-name { display: flex; align-items: center; gap: 8px; margin-top: 12px; min-width: 0; }
 .nu-name .lq { flex: none; width: 8px; height: 14px; border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); --sp: 30%; --dk: 30%; }
 .nu-name b { min-width: 0; font: 500 14px/20px var(--f-ui); letter-spacing: -1px; font-variant-numeric: lining-nums tabular-nums; color: var(--text);
@@ -1327,6 +1330,14 @@ body, button, input, textarea, select, input::placeholder, textarea::placeholder
 
 /* Mention « PANTONE » retirée : une étiquette de code vide ne prend plus de place */
 .nu-tile > .mono:empty, .cx-fin-t .mono:empty, .cx-id .mono:empty { display: none; }
+/* Favoris : une carte par configuration — jantes et étriers enregistrés sous le nom */
+.nu-tile.nu-ft { grid-template-rows: auto 44px auto; }
+.nu-cfg { grid-column: 1 / -1; margin: -6px 0 0; padding: 0 10px 12px 28px; font-size: 11px; line-height: 16px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+@media (max-width: 640px) {
+  .nu-tile.nu-ft { grid-template-rows: auto 40px auto; }
+  .nu-cfg { padding: 0 6px 10px 22px; font-size: 10px; line-height: 14px; white-space: normal; }
+}
 .spec .code:empty, .fc-txt .mono:empty { display: none; }
 
 /* ===== Cartouche « Favoris · Partager » : en vis-à-vis de l'étiquette, plus petit, encadré =====
