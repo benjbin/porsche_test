@@ -1543,12 +1543,17 @@ body.bg-light .cart2 .act:hover { background: rgba(0,0,0,.06); }
 /* Accroche en haut à gauche */
 .mark .tag { margin: 0; display: flex; flex-direction: column; gap: 2px; text-transform: uppercase; letter-spacing: -1px; }
 .mark .tag span { display: block; position: relative; top: 1px; white-space: nowrap; }
-.mark .tag .t1 { font: 500 38px/40px var(--f-ui); color: var(--tag, var(--text)); transition: color 400ms ease; }
-.mark .tag .t2 { font: 300 26px/28px var(--f-ui); color: var(--muted); }
+/* Les deux lignes au style des titres de rodincars.neokrome.com (« We exist for the driver », « Not from nowhere ») :
+   Gotham 700, clamp(24px, 2,35vw, 32px) arrondi au pixel, interligne 1,15, -1px ; la 2e ligne garde sa couleur atténuée */
+.mark .tag .t1, .mark .tag .t2 { font: 700 32px/1.15 var(--f-ui); font-size: clamp(24px, 2.35vw, 32px);
+  font-size: round(clamp(24px, 2.35vw, 32px), 1px); line-height: round(1.15em, 1px); }
+.mark .tag .t1 { color: var(--tag, var(--text)); transition: color 400ms ease; }
+.mark .tag .t2 { color: var(--muted); }
 @media (max-width: 640px), (max-height: 500px) and (orientation: landscape) {
   .mark .tag { gap: 2px; }
-  .mark .tag .t1, .mark .tag .t2 { font-size: 18px; line-height: 22px; }
-  .mark .tag .t1 { font-size: 24px; line-height: 26px; }
+  .mark .tag .t1, .mark .tag .t2 { font-size: 24px; line-height: 28px; }
+  /* écran étroit : la ligne passe à la ligne plutôt que de toucher le bord (marge de 24 px des deux côtés) */
+  .mark .tag span { white-space: normal; max-width: calc(100vw - 48px); }
 }
 /* Voile local derrière l'accroche : opacité calculée par teinte (0 quand le fond suffit), dégradé sans flou */
 .mark { position: relative; }

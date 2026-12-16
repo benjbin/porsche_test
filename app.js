@@ -758,6 +758,8 @@ function fitName() {
   const tooBig = (sz) => {
     if (compact) return nameEl.scrollWidth > nameEl.clientWidth + 1;
     const wide = [...nameL1.children, ...nameL2.children].some((w) => w.offsetWidth > nameEl.clientWidth + 1);
+    // Pantone (« 8383 R », « Neutral Black R ») : nom et lettre sur UNE ligne — jamais de « R » seul en dessous
+    if (nameEl.classList.contains("pt")) return wide || nameEl.offsetHeight > sz * 1.6;
     return wide || nameL1.offsetHeight > sz * 2.2;
   };
   // Taille et interligne toujours en px entiers (la base CSS dépend de vh ; 1,04 em donnerait des demi-pixels)
@@ -3727,7 +3729,7 @@ async function boot() {
   if (bootEl && bootEl.innerHTML !== bootHTML) bootEl.innerHTML = bootHTML;
   let data;
   try {
-    const res = await fetch(`colors.json?v=e2`, attempt++ ? { cache: "reload" } : undefined);
+    const res = await fetch(`colors.json?v=e4`, attempt++ ? { cache: "reload" } : undefined);
     if (!res.ok) throw new Error(String(res.status));
     data = await res.json();
     if (!Array.isArray(data) || !data.length) throw new Error("format");
