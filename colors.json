@@ -876,9 +876,11 @@
   },
   {
     "code": "NeutralBlack",
-    "name": "PANTONE Neutral Black C",
+    "name": "Black",
     "hex": "#222223",
     "family": "noir",
-    "metal": 0
+    "metal": 0,
+    "tag": "",
+    "ref": "PANTONE Neutral Black C"
   }
 ]

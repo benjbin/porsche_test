@@ -18,6 +18,7 @@ const titleBottom = (top, ih, size, lh) => top + ih * ROOF + (1 - T_CLEAR) * P_C
 const SIZES = [1200, 2000, 3500, 7000];   // 7000 : toile ×2, détail réel de la source HD (voiture nette au zoom)
 const CX_SIZES = [1200, 2000, 3500];       // comparateur / décors : masques _car jusqu’à 3500
 const IV = "?v=p11";                  // version des rendus : change à chaque régénération (cache navigateur)
+const QUICK = 1200;                    // taille affichée d'abord quand la grande n'est pas en cache
 const NEXT_WAIT = 4000;                // attente max du rendu cible avant de passer en aplat
 const SWAP_OUT = 260;                  // sortie du nom de l'étiquette (.spec.swap : 240 ms + marge)
 const D = { micro: 140, ui: 220, panel: 360, paint: 560, ambient: 900 };   // miroir des tokens CSS
@@ -75,11 +76,11 @@ const squash = (s) => norm(String(s)).replace(/[^a-z0-9]/g, "");
 // Le code n'est montré que s'il apporte quelque chose : « 7401 » dans « 7401 C » est redondant, « 10442-G » non
 const codeRedundant = (c) => { const h = heroName(c.name), k = squash(c.code); return !!k && (squash(h).startsWith(k) || h.split(/\s+/).some((w) => squash(w) === k)); };
 // Mention secondaire (police mono) : « PANTONE », « PANTONE · 10442-G », ou le code (ancien format)
-const tagOf = (c) => isPantone(c) ? (codeRedundant(c) ? "" : c.code) : c.code;
+const tagOf = (c) => c.tag != null ? c.tag : isPantone(c) ? (codeRedundant(c) ? "" : c.code) : c.code;
 // Nom complet pour les lecteurs d'écran, le titre de page, le partage : sans répéter le code s'il est dans le nom
-const spoken = (c) => codeRedundant(c) ? dn(c) : `${dn(c)}, ${c.code}`;
+const spoken = (c) => codeRedundant(c) || c.tag === "" ? dn(c) : `${dn(c)}, ${c.code}`;
 // Ce que « copier » met dans le presse-papiers : la référence complète (Pantone) ou le code
-const refOf = (c) => isPantone(c) ? (codeRedundant(c) ? dn(c) : `${dn(c)} (${c.code})`) : c.code;
+const refOf = (c) => c.ref ? c.ref : isPantone(c) ? (codeRedundant(c) ? dn(c) : `${dn(c)} (${c.code})`) : c.code;
 // Nom affiché partout (sans « PANTONE ») : « 663 R », « 10441 R gloss clearcoat »
 const dn = (c) => splitName(c.name).filter(Boolean).join(" ");
 // Codes dans les URL et les identifiants : espaces → tirets ; recherche insensible à la casse
@@ -353,24 +354,35 @@ function readTagBg(el) {
 // le plus défavorable), un voile local, sans flou, assombrit (ou éclaircit) juste ce qu'il faut derrière le texte.
 function tagStyle(hex, bg, lightUi) {
   const [h, s] = hsl(hex), s2 = s < 0.08 ? 0 : clamp(s * 1.1, 0, 0.9);
-  const L = lightUi ? 0.22 : 0.84, col = hslToRgb(h, s2, L), yt = relY(col);
+  const L = lightUi ? 0.15 : 0.92, col = hslToRgb(h, s2, L), yt = relY(col);
   // voile noir (fond sombre) ou blanc (interface claire) d'opacité a : luminance du fond ≈ y·(1−a)^2,2 (noir) ou 1−(1−y)·(1−a)^2,2 (blanc)
   const need = (y, ratio) => {
     if (!lightUi) { const yMax = (yt + 0.05) / ratio - 0.05; return y <= yMax ? 0 : 1 - Math.pow(Math.max(yMax, 0.001) / y, 1 / 2.2); }
     const yMin = ratio * (yt + 0.05) - 0.05; return y >= yMin ? 0 : 1 - Math.pow((1 - Math.min(yMin, 0.999)) / (1 - y), 1 / 2.2);
   };
   const veil = clamp(Math.max(need(bg.y, 4.9), need(lightUi ? bg.lo : bg.hi, 3.3)), 0, 0.7);
-  return { col: `hsl(${Math.round(h)} ${(s2 * 100).toFixed(1)}% ${(L * 100).toFixed(1)}%)`, veil: veil ? +(veil + 0.04).toFixed(2) : 0 };
+  const cr = (Math.max(yt, bg.y) + 0.05) / (Math.min(yt, bg.y) + 0.05);
+  return { col: `hsl(${Math.round(h)} ${(s2 * 100).toFixed(1)}% ${(L * 100).toFixed(1)}%)`, veil: veil ? +(veil + 0.04).toFixed(2) : 0, cr };
 }
 function applyTag() {
   const c = COLORS[idx], el = typeof shotCur !== "undefined" ? shotCur : null, lightUi = document.body.classList.contains("bg-light");
   if (!c || !el || el.dataset.code !== c.code || !el.complete || !el.naturalWidth) return;
   const key = `${c.code}|${innerWidth}x${innerHeight}|${lightUi ? 1 : 0}`;
   let st = tagCache.get(key);
-  if (!st) { let bg = null; try { bg = readTagBg(el); } catch {} if (!bg) return; st = tagStyle(c.hex, bg, lightUi); tagCache.set(key, st); }
+  if (!st) {
+    let bg = null; try { bg = readTagBg(el); } catch {} if (!bg) return;
+    // Texte clair ou foncé selon le fond RÉEL derrière l'accroche : sur un studio clair, texte foncé plutôt qu'un voile
+    // sombre (qui faisait une tache grise). On garde la polarité de l'interface sauf si l'autre demande nettement moins de voile.
+    // Plus aucun voile (il se voyait comme une tache ou un halo) : seul le choix clair / foncé assure la lisibilité.
+    const a = tagStyle(c.hex, bg, lightUi), b = tagStyle(c.hex, bg, !lightUi);
+    const dark = b.cr > a.cr ? !lightUi : lightUi;           // la polarité la plus contrastée (≥ 3,4:1 sur les 126 teintes)
+    st = { ...(dark === lightUi ? a : b), dark, veil: 0 };
+    tagCache.set(key, st);
+  }
   root.style.setProperty("--tag", st.col);
   root.style.setProperty("--tag-veil", String(st.veil));
-  root.style.setProperty("--tag-veil-c", lightUi ? "255 255 255" : "8 8 9");
+  root.style.setProperty("--tag-veil-c", st.dark ? "255 255 255" : "8 8 9");
+  document.querySelector(".mark")?.classList.toggle("tag-dark", st.dark);
 }
 addEventListener("resize", () => { clearTimeout(applyTag._t); applyTag._t = setTimeout(applyTag, 150); });
 let bgCtx = null;
@@ -452,13 +464,15 @@ const decoded = (im) => Promise.race([im.decode ? im.decode().catch(() => {}) : 
 
 const loaded = new Map();      // url -> Promise<url|null>
 const failed = new Set();
-function load(url) {
+const ready = new Set();      // url déjà chargées et décodées
+function load(url, pri = "auto") {
   if (failed.has(url)) return Promise.resolve(null);
   if (!loaded.has(url)) {
     loaded.set(url, new Promise((ok) => {
       const im = new Image();
       im.decoding = "async";
-      im.onload = () => decoded(im).then(() => ok(url));
+      im.fetchPriority = pri;                                  // la voiture demandée passe avant les préchargements
+      im.onload = () => decoded(im).then(() => { ready.add(url); ok(url); });
       im.onerror = () => { loaded.delete(url); failed.add(url); ok(null); };
       im.src = url;
     }));
@@ -466,8 +480,8 @@ function load(url) {
   return loaded.get(url);
 }
 // Taille voulue, sinon n'importe quelle autre taille (la plus grande d'abord)
-async function loadAny(code, url) {
-  if (await load(url)) return url;
+async function loadAny(code, url, pri) {
+  if (await load(url, pri)) return url;
   for (const s of [...SIZES].reverse()) {
     const u = `img/${s}/${encodeURIComponent(code)}.webp${IV}`;
     if (u !== url && (await load(u))) return u;
@@ -475,6 +489,15 @@ async function loadAny(code, url) {
   return null;
 }
 
+// Teintes voisines préchargées en priorité basse, une fois la teinte affichée : le balayage suivant est instantané.
+let nearT = 0;
+function prefetchNear(i) {
+  clearTimeout(nearT);
+  nearT = setTimeout(() => {
+    if (navigator.connection?.saveData) return;
+    for (const d of [1, -1]) { const c = COLORS[i + d]; if (c) load(imgUrl(c.code), "low"); }
+  }, 350);
+}
 // Affiche la teinte c dans <img el>. Seule la dernière demande gagne ; tant que la bonne teinte
 // n'est pas prête, l'élément est masqué plutôt que de montrer une autre voiture.
 // Résout true si el montre c, false sinon (remplacée ou échec). el._done : dernière demande terminée.
@@ -490,7 +513,29 @@ function setImg(el, c) {
   el._done = false;
   const job = (async () => {
     try {
-      const got = await loadAny(c.code, url);
+      // Saut rapide vers une teinte pas encore en cache : la 1200 (≈ 65 Ko) s'affiche aussitôt,
+      // la grande taille la remplace dès qu'elle arrive. Jamais d'écran vide en attendant 1 Mo.
+      if (!ready.has(url) && !SIZES.some((s) => s > QUICK && ready.has(`img/${s}/${encodeURIComponent(c.code)}.webp${IV}`))) {
+        const full = load(url, "high"), qu = `img/${QUICK}/${encodeURIComponent(c.code)}.webp${IV}`;
+        const first = await Promise.race([full, sleep(120).then(() => "slow")]);
+        // la petite ne sert que si elle arrive AVANT la grande (jamais d'attente de plus pour une version moins nette)
+        if (first === "slow" && qu !== url && (await Promise.race([load(qu, "high"), full.then(() => null)])) && el.dataset.want === url && !ready.has(url)) {
+          el.src = qu; el.dataset.src = ""; el.dataset.code = c.code;
+          el.alt = el === shotCur ? `Voiture en ${spoken(c)}` : "";
+          await decoded(el);
+          if (el.dataset.want !== url) return false;
+          el.style.visibility = "";
+          sampleBg(el, c.code);
+          if (el === shotCur) applyTag();
+          full.then(async (ok) => {                            // remplacement net, sans clignement
+            if (!ok || el.dataset.want !== url || el.dataset.code !== c.code) return;
+            el.src = url; el.dataset.src = url;
+            prefetchNear(c.i);
+          });
+          return true;
+        }
+      }
+      const got = await loadAny(c.code, url, "high");
       if (el.dataset.want !== url) return false;              // une autre demande est passée entre-temps
       if (!got) {
         el.removeAttribute("src");
@@ -507,6 +552,7 @@ function setImg(el, c) {
       el.style.visibility = "";
       sampleBg(el, c.code);
       if (el === shotCur) applyTag();
+      prefetchNear(c.i);
       return true;
     } finally {
       if (el._job === job) el._done = true;
@@ -782,7 +828,7 @@ function writeSpec(c, reveal = false) {
   const code = $("specCode");
   if (code) {
     code.textContent = tagOf(c);
-    const what = isPantone(c) ? `reference ${refOf(c)}` : `code ${c.code}`;
+    const what = isPantone(c) || c.ref ? `reference ${refOf(c)}` : `code ${c.code}`;
     code.setAttribute("aria-label", `Copy ${what}`);
     code.title = isPantone(c) ? "Copy reference" : "Copy code";
   }
@@ -1705,7 +1751,7 @@ function buildNuancier() {
     for (let i = famStart[k]; i < famStart[k] + famCount[k]; i++) {
       const c = COLORS[i];
       html += `<div class="nu-cell"><button class="nu-tile" type="button" id="nu-${cid(c)}" data-i="${i}" tabindex="-1" style="--c:${c.hex};--metal:${metal(c)}">` +
-        `<span class="nu-thumb lq"><img src="${thumbUrl(c)}" alt="" width="640" height="256" loading="lazy" decoding="async">${THUMB_LAYERS}<span class="nu-fav">${HEART}</span></span>` +
+        `<span class="nu-thumb lq"><img data-src="${thumbUrl(c)}" alt="" width="640" height="256" loading="lazy" decoding="async">${THUMB_LAYERS}<span class="nu-fav">${HEART}</span></span>` +
         `<span class="nu-name"><i class="lq" aria-hidden="true"></i><b>${nameHTML(c.name)}</b></span><span class="mono">${esc(tagOf(c))}</span></button>` +
         `<div class="nu-acts"><button class="nu-act" type="button" data-tact="share" data-i="${i}" aria-haspopup="menu" aria-controls="tileMenu" aria-expanded="false" aria-label="Share ${esc(dn(c))}" title="Share">${ICON_SHARE}</button>` +
         `<button class="nu-act" type="button" data-tact="del" data-i="${i}" aria-label="Remove ${esc(dn(c))} from favourites" title="Remove">${ICON_DEL}</button></div></div>`;
@@ -1886,6 +1932,8 @@ function openNuancier({ fav = true, focus = "tile", opener = document.activeElem
   clearTimeout(nu.qT);
   nu.fav = fav; nu.q = "";
   if (qEl) qEl.value = "";
+  // miniatures : demandées seulement maintenant (au démarrage, toute la bande passante va à la voiture)
+  nuBody.querySelectorAll("img[data-src]").forEach((im) => { im.src = im.dataset.src; im.removeAttribute("data-src"); });
   nu.active = null;
   nuFilter();
   markNuCur(dest());
@@ -3729,7 +3777,7 @@ async function boot() {
   if (bootEl && bootEl.innerHTML !== bootHTML) bootEl.innerHTML = bootHTML;
   let data;
   try {
-    const res = await fetch(`colors.json?v=e4`, attempt++ ? { cache: "reload" } : undefined);
+    const res = await fetch(`colors.json?v=e5`, attempt++ ? { cache: "reload" } : undefined);
     if (!res.ok) throw new Error(String(res.status));
     data = await res.json();
     if (!Array.isArray(data) || !data.length) throw new Error("format");
@@ -3776,7 +3824,7 @@ const RIMS = [
   { id: "or", name: "Gold", sw: "#c4a873" },
   { id: "or-vif", name: "Bright gold", sw: "#c9a45c" },
 ];
-const RIM0 = "argent", RIV = "?v=r4";
+const RIM0 = "argent", RIV = "?v=r5";
 const rimUrl = (size, id) => `img/${size}/_rim-${id}.webp${RIV}`;
 let rim = (() => { try { const v = localStorage.getItem("atelier-rim2"); return RIMS.some((r) => r.id === v) ? v : RIM0; } catch { return RIM0; } })();
 function rimFor(shot, layer) {
@@ -3890,7 +3938,7 @@ const CALS = [
   { id: "or-vif", name: "Bright gold", sw: "#c9a45c" },
   { id: "jaune", name: "Yellow", sw: "#f2c200" },
 ];
-const CAL0 = "", CALV = "?v=c6";                              // plus d'étrier d'origine : chaque couleur a son calque (Graphite éclairci)
+const CAL0 = "", CALV = "?v=c7";                              // plus d'étrier d'origine : chaque couleur a son calque (Graphite éclairci)
 const CAL_DEF = "noir";                                         // étriers par défaut : Black (jantes par défaut : Silver = RIM0)
 const calUrl = (size, id) => `img/${size}/_cal-${id}.webp${CALV}`;
 let cal = (() => { try { const v = localStorage.getItem("atelier-cal2"); return CALS.some((c) => c.id === v) ? v : CAL_DEF; } catch { return CAL_DEF; } })();

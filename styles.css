@@ -1549,6 +1549,7 @@ body.bg-light .cart2 .act:hover { background: rgba(0,0,0,.06); }
   font-size: round(clamp(24px, 2.35vw, 32px), 1px); line-height: round(1.15em, 1px); }
 .mark .tag .t1 { color: var(--tag, var(--text)); transition: color 400ms ease; }
 .mark .tag .t2 { color: var(--muted); }
+.mark.tag-dark .tag .t2 { color: rgb(20 20 22 / 0.62); }   /* fond de studio clair : 2e ligne foncée atténuée */
 @media (max-width: 640px), (max-height: 500px) and (orientation: landscape) {
   .mark .tag { gap: 2px; }
   .mark .tag .t1, .mark .tag .t2 { font-size: 24px; line-height: 28px; }
@@ -1556,7 +1557,7 @@ body.bg-light .cart2 .act:hover { background: rgba(0,0,0,.06); }
   .mark .tag span { white-space: normal; max-width: calc(100vw - 48px); }
 }
 /* Voile local derrière l'accroche : opacité calculée par teinte (0 quand le fond suffit), dégradé sans flou */
-.mark { position: relative; }
+.mark { position: relative; top: round(12vh, 1px); }   /* accroche descendue de 12 % de la hauteur d’écran */
 .mark::before { content: ""; position: absolute; z-index: -1; left: -120px; right: -160px; top: -60px; bottom: -60px; pointer-events: none;
   background: radial-gradient(ellipse farthest-side at 45% 50%, rgb(var(--tag-veil-c, 8 8 9) / var(--tag-veil, 0)) 62%, rgb(var(--tag-veil-c, 8 8 9) / 0));
   transition: opacity 400ms ease; }
